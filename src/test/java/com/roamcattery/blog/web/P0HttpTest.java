@@ -134,6 +134,7 @@ class P0HttpTest {
     @BeforeEach
     void reset() throws Exception {
         clock.set(TEST_NOW);
+        jdbc.execute("DELETE FROM sync_task");
         jdbc.execute("DELETE FROM post_tag");
         jdbc.execute("DELETE FROM tag");
         jdbc.execute("DELETE FROM directory");
@@ -977,7 +978,7 @@ class P0HttpTest {
             assertFalse(html.contains("class=\"site-header\""), "no public header for " + entry[0]);
             assertFalse(html.contains("class=\"admin-actions\""), "no top action bar for " + entry[0]);
             for (String href : List.of("/admin", "/admin/posts/new", "/admin/upload", "/admin/directories",
-                    "/admin/tags", "/admin/sync", "/admin/themes", "/admin/trash")) {
+                    "/admin/tags", "/admin/sync", "/admin/sync/history", "/admin/themes", "/admin/trash")) {
                 assertTrue(html.contains("href=\"" + href + "\""), entry[0] + " should link to " + href);
             }
             assertTrue(html.contains("action=\"/admin/logout\""), "logout in sidebar for " + entry[0]);

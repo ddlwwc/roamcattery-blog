@@ -9,6 +9,10 @@
     <div class="admin-bar">
         <h1>Gitee 同步监控</h1>
     </div>
+    <p class="hint">
+        <a th:href="@{/admin/sync}">← 同步设置</a>
+        · <a th:href="@{/admin/sync/history}">同步历史 →</a>
+    </p>
 
     <div class="card monitor-card" th:if="${task != null}" id="task-panel"
          th:attr="data-task-id=${task.id}">
@@ -84,7 +88,6 @@
 <footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
 </div>
 </div>
-<footer th:replace="~{fragments :: footer}"></footer>
 
 <script th:if="${task != null and task.running}">
     (function () {

@@ -1,30 +1,30 @@
 package com.roamcattery.blog.post;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -51,7 +51,8 @@ public class GiteeSyncService {
     private static final String OAUTH_AUTHORIZE_URL = "https://gitee.com/oauth/authorize";
     private static final String OAUTH_TOKEN_URL = "https://gitee.com/oauth/token";
     private static final String OAUTH_SCOPE = "projects user_info";
-    private static final int MAX_RECENT_TASKS = 10;
+    private static final int MAX_HISTORY_TASKS = 50;
+    private static final int MONITOR_RECENT_TASKS = 10;
 
     private final SettingService settings;
     private final PostService postService;
@@ -59,21 +60,24 @@ public class GiteeSyncService {
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
     private final RestClient oauthClient;
+    private final SyncTaskMapper syncTaskMapper;
+    private final Clock clock;
     private final int syncThreads;
     private final String apiBase;
     private final ExecutorService taskExecutor = Executors.newSingleThreadExecutor(
             runnable -> daemonThread(runnable, "gitee-sync-task"));
-    private final Map<String, SyncTask> tasks = new ConcurrentHashMap<>();
-    private final Deque<String> recentTaskIds = new ArrayDeque<>();
 
     public GiteeSyncService(SettingService settings, PostService postService,
                             DirectoryService directoryService, ObjectMapper objectMapper,
+                            SyncTaskMapper syncTaskMapper, Clock clock,
                             @Value("${blog.gitee.sync-threads:6}") int syncThreads,
                             @Value("${blog.gitee.api-base:https://gitee.com/api/v5}") String apiBase) {
         this.settings = settings;
         this.postService = postService;
         this.directoryService = directoryService;
         this.objectMapper = objectMapper;
+        this.syncTaskMapper = syncTaskMapper;
+        this.clock = clock;
         this.syncThreads = Math.max(1, Math.min(16, syncThreads));
         this.apiBase = apiBase.endsWith("/") ? apiBase.substring(0, apiBase.length() - 1) : apiBase;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -189,9 +193,12 @@ public class GiteeSyncService {
     }
 
     public SyncTask startSync() {
+        return startSync("MANUAL");
+    }
+
+    public SyncTask startSync(String trigger) {
         synchronized (this) {
-            SyncTask running = latestTask();
-            if (running != null && running.isRunning()) {
+            if (syncTaskMapper.countRunning() > 0) {
                 throw new IllegalStateException("已有同步任务正在运行，请稍后再试");
             }
             GiteeConfig config = loadConfig();
@@ -202,43 +209,39 @@ public class GiteeSyncService {
                 throw new IllegalStateException("仓库格式应为 owner/repo，例如 ddlwwc/roamcattery-blog");
             }
             String token = accessToken();
-            SyncTask task = new SyncTask(UUID.randomUUID().toString().substring(0, 8), repo, branch, dir);
-            tasks.put(task.getId(), task);
-            recentTaskIds.addFirst(task.getId());
-            while (recentTaskIds.size() > MAX_RECENT_TASKS) {
-                String removed = recentTaskIds.removeLast();
-                SyncTask old = tasks.get(removed);
-                if (old == null || !old.isRunning()) {
-                    tasks.remove(removed);
-                }
-            }
+            SyncTask task = new SyncTask(UUID.randomUUID().toString().substring(0, 8),
+                    repo, branch, dir, trigger, LocalDateTime.now(clock));
+            syncTaskMapper.insert(toRow(task));
+            pruneHistory();
             taskExecutor.submit(() -> runSync(task, repo, branch, dir, token));
             return task;
         }
     }
 
     public SyncTask getTask(String id) {
-        return id == null ? null : tasks.get(id);
+        if (id == null) {
+            return null;
+        }
+        SyncTaskRow row = syncTaskMapper.selectById(id);
+        return row == null ? null : fromRow(row);
     }
 
     public SyncTask latestTask() {
-        synchronized (this) {
-            String id = recentTaskIds.peekFirst();
-            return id == null ? null : tasks.get(id);
-        }
+        SyncTaskRow row = syncTaskMapper.selectLatest();
+        return row == null ? null : fromRow(row);
     }
 
     public List<SyncTask> recentTasks() {
-        synchronized (this) {
-            List<SyncTask> result = new ArrayList<>();
-            for (String id : recentTaskIds) {
-                SyncTask task = tasks.get(id);
-                if (task != null) {
-                    result.add(task);
-                }
-            }
-            return result;
-        }
+        return rowsToTasks(syncTaskMapper.selectRecent(MONITOR_RECENT_TASKS));
+    }
+
+    public List<SyncTask> historyTasks() {
+        return rowsToTasks(syncTaskMapper.selectRecent(MAX_HISTORY_TASKS));
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void recoverInterruptedTasks() {
+        syncTaskMapper.failRunning("服务重启导致任务中断", LocalDateTime.now(clock));
     }
 
     @PreDestroy
@@ -251,11 +254,11 @@ public class GiteeSyncService {
             JsonNode tree = getJson("/repos/" + repo + "/git/trees/" + encode(branch) + "?recursive=1", token);
             JsonNode nodes = tree.path("tree");
             if (!nodes.isArray()) {
-                task.finish("FAILED", "Gitee 返回的目录数据格式异常");
+                finishTask(task, "FAILED", "Gitee 返回的目录数据格式异常");
                 return;
             }
             if (!dir.isEmpty() && !hasDirectory(nodes, dir)) {
-                task.finish("FAILED", "仓库中不存在目录：" + dir + "（可把“Markdown 所在目录”留空，同步整个仓库）");
+                finishTask(task, "FAILED", "仓库中不存在目录：" + dir + "（可把“Markdown 所在目录”留空，同步整个仓库）");
                 return;
             }
             List<String> filePaths = new ArrayList<>();
@@ -269,8 +272,9 @@ public class GiteeSyncService {
                 }
             }
             task.setTotal(filePaths.size());
+            persist(task);
             if (filePaths.isEmpty()) {
-                task.finish("SUCCESS", "未发现可同步的 .md/.markdown/.txt 文件，请检查仓库、分支和目录配置");
+                finishTask(task, "SUCCESS", "未发现可同步的 .md/.markdown/.txt 文件，请检查仓库、分支和目录配置");
                 return;
             }
             ExecutorService pool = Executors.newFixedThreadPool(syncThreads,
@@ -295,14 +299,14 @@ public class GiteeSyncService {
             }
             if (task.isRunning()) {
                 if (task.getFailed() > 0) {
-                    task.finish("PARTIAL_FAILED", "同步完成，部分文件失败");
+                    finishTask(task, "PARTIAL_FAILED", "同步完成，部分文件失败");
                 } else {
-                    task.finish("SUCCESS", "同步完成");
+                    finishTask(task, "SUCCESS", "同步完成");
                 }
             }
         } catch (Exception e) {
             if (task.isRunning()) {
-                task.finish("FAILED", "同步失败：" + friendlyError(e));
+                finishTask(task, "FAILED", "同步失败：" + friendlyError(e));
             }
         }
     }
@@ -342,6 +346,85 @@ public class GiteeSyncService {
             task.addError(filePath + "：" + friendlyError(e));
         } finally {
             task.incrementProcessed();
+            persist(task);
+        }
+    }
+
+    private void finishTask(SyncTask task, String status, String message) {
+        synchronized (task) {
+            task.finish(status, message, LocalDateTime.now(clock));
+            persistLocked(task);
+        }
+    }
+
+    private void persist(SyncTask task) {
+        synchronized (task) {
+            persistLocked(task);
+        }
+    }
+
+    private void persistLocked(SyncTask task) {
+        syncTaskMapper.updateById(toRow(task));
+    }
+
+    private List<SyncTask> rowsToTasks(List<SyncTaskRow> rows) {
+        List<SyncTask> result = new ArrayList<>();
+        for (SyncTaskRow row : rows) {
+            result.add(fromRow(row));
+        }
+        return result;
+    }
+
+    private static SyncTaskRow toRow(SyncTask task) {
+        SyncTaskRow row = new SyncTaskRow();
+        row.setId(task.getId());
+        row.setRepo(task.getRepo());
+        row.setBranch(task.getBranch());
+        row.setRepoPath(task.getPath());
+        row.setTriggerType(task.getTrigger());
+        row.setStatus(task.getStatus());
+        row.setTotal(task.getTotal());
+        row.setProcessed(task.getProcessed());
+        row.setCreatedCount(task.getCreated());
+        row.setUpdatedCount(task.getUpdated());
+        row.setFailedCount(task.getFailed());
+        row.setErrors(String.join("\n", task.getErrors()));
+        row.setErrorsTruncated(task.isErrorsTruncated());
+        String message = task.getMessage() == null ? "" : task.getMessage();
+        row.setMessage(message.length() > 500 ? message.substring(0, 500) : message);
+        row.setStartedAt(task.getStartedAt());
+        row.setFinishedAt(task.getFinishedAt());
+        return row;
+    }
+
+    private static SyncTask fromRow(SyncTaskRow row) {
+        List<String> errors = row.getErrors() == null || row.getErrors().isEmpty()
+                ? List.of()
+                : Arrays.stream(row.getErrors().split("\n")).filter(value -> !value.isEmpty()).toList();
+        return new SyncTask(row.getId(), row.getRepo(), row.getBranch(), row.getRepoPath(), row.getTriggerType(),
+                row.getStatus(), value(row.getTotal()), value(row.getProcessed()),
+                value(row.getCreatedCount()), value(row.getUpdatedCount()), value(row.getFailedCount()),
+                errors, Boolean.TRUE.equals(row.getErrorsTruncated()), row.getMessage(),
+                row.getStartedAt(), row.getFinishedAt());
+    }
+
+    private static int value(Integer value) {
+        return value == null ? 0 : value;
+    }
+
+    private void pruneHistory() {
+        List<SyncTaskRow> rows = syncTaskMapper.selectList(new LambdaQueryWrapper<SyncTaskRow>()
+                .orderByDesc(SyncTaskRow::getStartedAt)
+                .orderByDesc(SyncTaskRow::getSeq));
+        int kept = 0;
+        for (SyncTaskRow row : rows) {
+            if (kept < MAX_HISTORY_TASKS) {
+                kept++;
+                continue;
+            }
+            if (!"RUNNING".equals(row.getStatus())) {
+                syncTaskMapper.deleteById(row.getId());
+            }
         }
     }
 

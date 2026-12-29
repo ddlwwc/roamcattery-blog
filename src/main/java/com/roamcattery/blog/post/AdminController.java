@@ -427,6 +427,12 @@ public class AdminController {
         return "admin/sync-monitor";
     }
 
+    @GetMapping("/sync/history")
+    public String syncHistory(Model model) {
+        model.addAttribute("tasks", giteeSyncService.historyTasks());
+        return "admin/sync-history";
+    }
+
     @GetMapping("/sync/tasks/{id}")
     @ResponseBody
     public SyncTask syncTask(@PathVariable String id) {

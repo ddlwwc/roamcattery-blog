@@ -104,6 +104,7 @@ class BlogHttpTest {
 
     @BeforeEach
     void cleanDatabase() {
+        jdbc.execute("DELETE FROM sync_task");
         jdbc.execute("DELETE FROM post_tag");
         jdbc.execute("DELETE FROM tag");
         jdbc.execute("DELETE FROM directory");

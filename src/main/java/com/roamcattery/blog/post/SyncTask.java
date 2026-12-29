@@ -16,6 +16,7 @@ public class SyncTask {
     private final String repo;
     private final String branch;
     private final String path;
+    private final String trigger;
     private final LocalDateTime startedAt;
     private final AtomicInteger processed = new AtomicInteger();
     private final AtomicInteger created = new AtomicInteger();
@@ -28,12 +29,40 @@ public class SyncTask {
     private volatile int total;
     private volatile boolean errorsTruncated;
 
-    public SyncTask(String id, String repo, String branch, String path) {
+    public SyncTask(String id, String repo, String branch, String path, String trigger, LocalDateTime startedAt) {
         this.id = id;
         this.repo = repo;
         this.branch = branch;
-        this.path = path;
-        this.startedAt = LocalDateTime.now();
+        this.path = path == null ? "" : path;
+        this.trigger = normalizeTrigger(trigger);
+        this.startedAt = startedAt;
+    }
+
+    public SyncTask(String id, String repo, String branch, String path, String trigger, String status,
+                    int total, int processed, int created, int updated, int failed, List<String> errors,
+                    boolean errorsTruncated, String message, LocalDateTime startedAt, LocalDateTime finishedAt) {
+        this.id = id;
+        this.repo = repo;
+        this.branch = branch;
+        this.path = path == null ? "" : path;
+        this.trigger = normalizeTrigger(trigger);
+        this.status = status == null ? "FAILED" : status;
+        this.total = total;
+        this.processed.set(processed);
+        this.created.set(created);
+        this.updated.set(updated);
+        this.failed.set(failed);
+        if (errors != null) {
+            this.errors.addAll(errors);
+        }
+        this.errorsTruncated = errorsTruncated;
+        this.message = message == null ? "" : message;
+        this.startedAt = startedAt;
+        this.finishedAt = finishedAt;
+    }
+
+    private static String normalizeTrigger(String trigger) {
+        return "SCHEDULED".equals(trigger) ? "SCHEDULED" : "MANUAL";
     }
 
     public void setTotal(int total) {
@@ -54,19 +83,20 @@ public class SyncTask {
 
     public void addError(String error) {
         failed.incrementAndGet();
+        String clean = error == null ? "" : error.replace('\r', ' ').replace('\n', ' ');
         synchronized (errors) {
             if (errors.size() < MAX_ERRORS) {
-                errors.add(error);
+                errors.add(clean);
             } else {
                 errorsTruncated = true;
             }
         }
     }
 
-    public void finish(String status, String message) {
+    public void finish(String status, String message, LocalDateTime finishedAt) {
         this.status = status;
         this.message = message == null ? "" : message;
-        this.finishedAt = LocalDateTime.now();
+        this.finishedAt = finishedAt;
     }
 
     public String getId() {
@@ -83,6 +113,14 @@ public class SyncTask {
 
     public String getPath() {
         return path;
+    }
+
+    public String getTrigger() {
+        return trigger;
+    }
+
+    public String getTriggerLabel() {
+        return "SCHEDULED".equals(trigger) ? "定时" : "手动";
     }
 
     public String getStatus() {

@@ -153,6 +153,8 @@
                 <p class="admin-nav-label">同步</p>
                 <a th:href="@{/admin/sync}" th:classappend="${active == 'sync' ? ' is-active' : ''}"
                    th:attr="aria-current=${active == 'sync' ? 'page' : null}">Gitee 同步</a>
+                <a th:href="@{/admin/sync/history}" th:classappend="${active == 'syncHistory' ? ' is-active' : ''}"
+                   th:attr="aria-current=${active == 'syncHistory' ? 'page' : null}">同步历史</a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">外观</p>

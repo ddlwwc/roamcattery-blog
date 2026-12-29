@@ -2330,3 +2330,25 @@ input[type="file"] {
         min-height: 44px;
     }
 }
+
+/* Gitee sync history */
+.sync-history-errors {
+    margin-top: 6px;
+    max-width: 320px;
+    font-size: 0.78rem;
+    line-height: 1.6;
+}
+
+.sync-history-errors summary {
+    min-height: 32px;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.sync-history-errors ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--danger);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

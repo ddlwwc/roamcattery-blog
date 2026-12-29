@@ -50,3 +50,25 @@ CREATE TABLE IF NOT EXISTS post_tag (
     CONSTRAINT fk_post_tag_post FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
     CONSTRAINT fk_post_tag_tag FOREIGN KEY (tag_id) REFERENCES tag (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS sync_task (
+    seq BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
+    id VARCHAR(32) NOT NULL,
+    repo VARCHAR(255) NOT NULL,
+    branch VARCHAR(100) NOT NULL,
+    repo_path VARCHAR(500) NOT NULL DEFAULT '',
+    trigger_type VARCHAR(16) NOT NULL DEFAULT 'MANUAL',
+    status VARCHAR(24) NOT NULL,
+    total INT NOT NULL DEFAULT 0,
+    processed INT NOT NULL DEFAULT 0,
+    created_count INT NOT NULL DEFAULT 0,
+    updated_count INT NOT NULL DEFAULT 0,
+    failed_count INT NOT NULL DEFAULT 0,
+    errors LONGTEXT,
+    errors_truncated TINYINT(1) NOT NULL DEFAULT 0,
+    message VARCHAR(500) NOT NULL DEFAULT '',
+    started_at DATETIME NOT NULL,
+    finished_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_sync_task_started (started_at DESC, seq DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

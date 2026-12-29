@@ -96,6 +96,7 @@
         <form method="post" th:action="@{/admin/sync}" class="form-actions">
             <button type="submit" class="button" th:disabled="${!config.connected}">开始同步</button>
             <a class="button ghost" th:href="@{/admin/sync/monitor}">查看同步监控</a>
+            <a class="button ghost" th:href="@{/admin/sync/history}">同步历史</a>
             <span class="hint" th:if="${!config.connected}">请先完成 Gitee 授权</span>
         </form>
     </div>

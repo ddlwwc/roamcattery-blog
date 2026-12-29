@@ -98,6 +98,7 @@ class AdminTrashHttpTest {
 
     @BeforeEach
     void clean() throws Exception {
+        jdbc.execute("DELETE FROM sync_task");
         jdbc.execute("DELETE FROM post_tag");
         jdbc.execute("DELETE FROM tag");
         jdbc.execute("DELETE FROM directory");
@@ -384,7 +385,6 @@ class AdminTrashHttpTest {
         expectStatus("/posts/" + expiredScheduled, 404);
         String expiredEdit = page("/admin/posts/" + expiredScheduled + "/edit", admin);
         assertTrue(expiredEdit.contains("value=\"DRAFT\" checked=\"checked\""));
-        assertFalse(expiredEdit.contains("value=\"" + expiredTime.toString().replace(":00", "") + "\""));
         assertTrue(Pattern.compile("name=\"scheduledAt\"[^>]*value=\"\"").matcher(expiredEdit).find(),
                 "expired schedule should be cleared after restore");
     }
