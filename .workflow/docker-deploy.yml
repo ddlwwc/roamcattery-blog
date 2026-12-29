@@ -1,0 +1,61 @@
+version: "1.0"
+name: docker-deploy
+displayName: 构建 Docker 镜像并部署到主机
+stages:
+- name: 构建镜像
+  displayName: 构建 Docker 镜像
+  strategy: naturally
+  trigger: auto
+  steps:
+  - step: build@maven
+    name: build-image
+    displayName: Maven 构建并打包镜像
+    jdkVersion: "25"
+    mavenVersion: "3.9.12"
+    commands:
+    - mvn -B clean package -DskipTests
+    - mvn -B jib:buildTar -DskipTests
+    - ls -lh target/jib-image.tar
+    artifacts:
+    - name: IMAGE_TAR
+      path:
+      - ./target/jib-image.tar
+      type: .tar.gz
+    caches:
+    - "~/.m2"
+    notify: []
+    strategy:
+      retry: "0"
+      resource:
+        cpu: "2"
+        memory: "4"
+- name: 部署
+  displayName: 部署到主机
+  strategy: naturally
+  trigger: auto
+  steps:
+  - step: deploy@agent
+    name: deploy-host
+    displayName: 主机 Docker 部署
+    deployArtifact:
+    - name: output
+      target: "~/gitee_go/deploy"
+      source: build
+      dependArtifact: IMAGE_TAR
+    hostGroupID:
+      ID: 个人
+      hostID:
+      - d7e35396-4d29-44e1-b256-a83355ddb947
+    script: |-
+      echo "=== deploy dir listing ==="
+      ls -la ~/gitee_go/deploy 2>&1 | head -20
+      find ~/gitee_go/deploy -maxdepth 3 -type f -printf '%p %s\n' 2>&1 | head -20
+      echo "=== done ==="
+    notify: []
+    strategy:
+      retry: "0"
+triggers:
+  trigger: manual
+notify: []
+strategy:
+  blocking: true
