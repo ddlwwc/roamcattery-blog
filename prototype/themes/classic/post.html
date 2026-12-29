@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Boot 线程池调优 · Roamcattery</title><link rel="stylesheet" href="style.css"></head>
+<body class="theme-classic">
+<header class="cl-header compact">
+  <div class="cl-topline"><span>VOL. 2026 · 技术札记</span><span>ROAMCATTERY</span></div>
+  <div class="cl-navrow"><a class="cl-brand small" href="index.html">Roamcattery</a><nav><a href="index.html">首页</a><a href="#">标签</a><a href="#">管理</a></nav><form class="cl-search" onsubmit="return false"><input type="search" placeholder="搜索文章…" aria-label="搜索文章"><button type="submit">检索</button></form></div>
+</header>
+<main class="cl-article-wrap">
+  <div class="cl-breadcrumb"><a href="index.html">首页</a> / Java / 并发 / 正文</div>
+  <article class="cl-article">
+    <p class="cl-article-kicker">后端 · 性能优化</p>
+    <h1>Spring Boot 线程池调优：从队列堆积到毫秒响应</h1>
+    <p class="cl-deck">一次线上接口超时排查，如何用虚拟线程与有界队列重构任务调度。</p>
+    <div class="cl-article-meta"><span>2026 年 12 月 28 日</span><span>·</span><span>Java / 并发</span><span>·</span><span>约 8 分钟读完</span></div>
+    <div class="cl-article-tags"><span class="cl-tag">Spring Boot</span><span class="cl-tag">性能优化</span><span class="cl-tag">虚拟线程</span></div>
+    <div class="cl-article-body"><p class="cl-dropcap">凌晨两点，告警群突然弹出一连串接口超时。监控显示线程池队列已经堆到上限，而 CPU 却并不高。这篇笔记记录我们如何定位问题，并用 Java 25 的虚拟线程和有界队列把 P99 从 1.8s 压到 90ms。</p>
+<h2>问题现象</h2><p>线程池 activeCount 长期打满，queueSize 持续增长，上游调用方开始出现大量超时。查看监控后发现：CPU 利用率不到 35%，但任务平均等待时间已经超过 1.2 秒。问题不在算力，而在调度模型。</p>
+<blockquote>经验法则：不要只看 CPU 利用率，队列长度和任务等待时间往往更早暴露瓶颈。</blockquote>
+<h2>排查过程</h2><ol><li>抓取线程 DUMP 与 GC 日志，确认线程大多阻塞在日志 I/O 与下游 RPC 调用上；</li><li>对比压测基线，发现同步阻塞模型下平台线程数量成为硬上限；</li><li>将任务拆分到独立的虚拟线程执行器，并用有界队列限制积压峰值。</li></ol>
+<h2>核心代码</h2><pre><code>@Bean
+ThreadPoolTaskExecutor taskExecutor() {
+    var executor = new ThreadPoolTaskExecutor();
+    executor.setVirtualThreads(true);
+    executor.setCorePoolSize(200);
+    executor.setQueueCapacity(500);
+    executor.setRejectedExecutionHandler(new CallerRunsPolicy());
+    executor.initialize();
+    return executor;
+}</code></pre>
+<h2>压测结果对比</h2><table><thead><tr><th>指标</th><th>调优前</th><th>调优后</th></tr></thead><tbody><tr><td>P50 响应时间</td><td>210 ms</td><td class="good">38 ms</td></tr><tr><td>P99 响应时间</td><td>1,820 ms</td><td class="good">92 ms</td></tr><tr><td>吞吐量（QPS）</td><td>430</td><td class="good">2,150</td></tr><tr><td>错误率</td><td>2.4%</td><td class="good">0.01%</td></tr></tbody></table>
+<h2>总结</h2><ul><li>虚拟线程适合 I/O 密集型任务，但要配合有界队列与背压策略；</li><li>任何线程池都要有明确的拒绝策略和可观测指标；</li><li>压测时同时观察吞吐、延迟分位与错误率，避免只看平均值。</li></ul></div>
+    <div class="cl-endmark">◆</div>
+    <div class="cl-article-foot"><a href="index.html">← 返回本期目录</a><span>下一篇：MySQL 索引下推与执行计划实战 →</span></div>
+  </article>
+</main>
+<footer class="cl-footer"><div class="cl-footer-rule"></div><p>© 2026 Roamcattery · 记录技术与生活</p></footer>
+</body></html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>post.md · Roamcattery Terminal</title><link rel="stylesheet" href="style.css"></head>
+<body class="theme-tm">
+<div class="tm-window">
+<header class="tm-titlebar"><div class="tm-lights"><i></i><i></i><i></i></div><div class="tm-tabs"><span>index.md</span><span class="active">post.md</span><span>tags</span></div><div class="tm-title-cmd">vim — post.md</div></header>
+<div class="tm-body">
+  <aside class="tm-side"><div class="tm-side-head">EXPLORER</div><div class="tm-repo">▾ ROAMCATTERY</div><ul class="tm-tree"><li><span>index.md</span></li><li><span>Java/</span><ul><li class="active"><span>post.md</span></li></ul></li><li><span>数据库/</span></li><li><span>算法/</span></li><li><span>随笔/</span></li></ul><div class="tm-side-foot"><span class="tm-green">●</span> modified</div></aside>
+  <main class="tm-main tm-doc">
+    <div class="tm-topbar"><span class="tm-path">~/roamcattery/Java <b>/</b> post.md</span><div class="tm-topnav"><a href="index.html">首页</a><a href="#">标签</a><a href="#">管理</a></div><form class="tm-cmdsearch" onsubmit="return false"><span>$</span><input type="search" placeholder="grep -r '关键词' ." aria-label="搜索文章"><kbd>↵</kbd></form></div>
+    <div class="tm-editor">
+      <div class="tm-gutter"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span><span>45</span><span>46</span><span>47</span><span>48</span></div>
+      <article class="tm-editor-content">
+        <div class="tm-edit-meta"><span class="tm-tagline"># Java / 并发</span><span class="tm-edit-date">2026-12-28 · 8 min read</span></div>
+        <h1><span class="tm-hash"># </span>Spring Boot 线程池调优：从队列堆积到毫秒响应</h1>
+        <p class="tm-deck">&gt; 一次线上接口超时排查，如何用虚拟线程与有界队列重构任务调度。</p>
+        <div class="tm-edittags"><span>#Spring Boot</span><span>#性能优化</span><span>#虚拟线程</span></div>
+        <div class="tm-article-body"><p class="tm-lead">凌晨两点，告警群突然弹出一连串接口超时。监控显示线程池队列已经堆到上限，而 CPU 却并不高。这篇笔记记录我们如何定位问题，并用 Java 25 的虚拟线程和有界队列把 P99 从 1.8s 压到 90ms。</p>
+<h2>问题现象</h2><p>线程池 activeCount 长期打满，queueSize 持续增长，上游调用方开始出现大量超时。查看监控后发现：CPU 利用率不到 35%，但任务平均等待时间已经超过 1.2 秒。问题不在算力，而在调度模型。</p><blockquote>经验法则：不要只看 CPU 利用率，队列长度和任务等待时间往往更早暴露瓶颈。</blockquote>
+<h2>排查过程</h2><ol><li>抓取线程 DUMP 与 GC 日志，确认线程大多阻塞在日志 I/O 与下游 RPC 调用上；</li><li>对比压测基线，发现同步阻塞模型下平台线程数量成为硬上限；</li><li>将任务拆分到独立的虚拟线程执行器，并用有界队列限制积压峰值。</li></ol>
+<h2>核心代码</h2><pre><code>@Bean
+ThreadPoolTaskExecutor taskExecutor() {
+    var executor = new ThreadPoolTaskExecutor();
+    executor.setVirtualThreads(true);
+    executor.setCorePoolSize(200);
+    executor.setQueueCapacity(500);
+    executor.setRejectedExecutionHandler(new CallerRunsPolicy());
+    executor.initialize();
+    return executor;
+}</code></pre>
+<h2>压测结果对比</h2><table class="tm-table"><thead><tr><th>指标</th><th>调优前</th><th>调优后</th></tr></thead><tbody><tr><td>P50 响应时间</td><td>210 ms</td><td class="tm-good">38 ms</td></tr><tr><td>P99 响应时间</td><td>1,820 ms</td><td class="tm-good">92 ms</td></tr><tr><td>吞吐量（QPS）</td><td>430</td><td class="tm-good">2,150</td></tr><tr><td>错误率</td><td>2.4%</td><td class="tm-good">0.01%</td></tr></tbody></table>
+<h2>总结</h2><ul><li>虚拟线程适合 I/O 密集型任务，但要配合有界队列与背压策略；</li><li>任何线程池都要有明确的拒绝策略和可观测指标；</li><li>压测时同时观察吞吐、延迟分位与错误率，避免只看平均值。</li></ul></div>
+        <p class="tm-back">$ cd ..  <a href="index.html">← 返回文件列表</a></p>
+      </article>
+    </div>
+  </main>
+</div>
+<footer class="tm-statusbar"><span>main*</span><span>UTF-8</span><span>Markdown</span><span class="tm-right">Ln 28, Col 12 · Roamcattery © 2026</span></footer>
+</div></body></html>

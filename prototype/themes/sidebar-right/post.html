@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Spring Boot 线程池调优 · Roamcattery 笔记</title><link rel="stylesheet" href="style.css"></head>
+<body class="theme-sr">
+<header class="sr-header"><div class="sr-header-inner"><a class="sr-brand" href="index.html"><span class="sr-paw"></span><span>Roamcattery<small>流浪猫的笔记本</small></span></a><nav class="sr-nav"><a href="index.html">首页</a><a href="#">标签</a><a href="#">管理</a></nav><form class="sr-search" onsubmit="return false"><input type="search" placeholder="搜索笔记…" aria-label="搜索笔记"><button type="submit">搜索</button></form></div></header>
+<main class="sr-layout">
+  <section class="sr-main">
+    <article class="sr-article">
+      <p class="sr-article-kicker">Java / 并发 · 笔记</p>
+      <h1>Spring Boot 线程池调优：从队列堆积到毫秒响应</h1>
+      <div class="sr-article-meta"><span>2026 年 12 月 28 日</span><span>8 分钟阅读</span></div>
+      <div class="sr-tags"><span class="sr-tag">Spring Boot</span><span class="sr-tag">性能优化</span><span class="sr-tag">虚拟线程</span></div>
+      <p class="sr-article-deck">一次线上接口超时排查，如何用虚拟线程与有界队列重构任务调度。</p>
+      <div class="sr-article-body"><p class="sr-dropcap">凌晨两点，告警群突然弹出一连串接口超时。监控显示线程池队列已经堆到上限，而 CPU 却并不高。这篇笔记记录我们如何定位问题，并用 Java 25 的虚拟线程和有界队列把 P99 从 1.8s 压到 90ms。</p>
+<h2>问题现象</h2><p>线程池 activeCount 长期打满，queueSize 持续增长，上游调用方开始出现大量超时。查看监控后发现：CPU 利用率不到 35%，但任务平均等待时间已经超过 1.2 秒。问题不在算力，而在调度模型。</p>
+<blockquote>经验法则：不要只看 CPU 利用率，队列长度和任务等待时间往往更早暴露瓶颈。</blockquote>
+<h2>排查过程</h2><ol><li>抓取线程 DUMP 与 GC 日志，确认线程大多阻塞在日志 I/O 与下游 RPC 调用上；</li><li>对比压测基线，发现同步阻塞模型下平台线程数量成为硬上限；</li><li>将任务拆分到独立的虚拟线程执行器，并用有界队列限制积压峰值。</li></ol>
+<h2>核心代码</h2><pre><code>@Bean
+ThreadPoolTaskExecutor taskExecutor() {
+    var executor = new ThreadPoolTaskExecutor();
+    executor.setVirtualThreads(true);
+    executor.setCorePoolSize(200);
+    executor.setQueueCapacity(500);
+    executor.setRejectedExecutionHandler(new CallerRunsPolicy());
+    executor.initialize();
+    return executor;
+}</code></pre>
+<h2>压测结果对比</h2><table><thead><tr><th>指标</th><th>调优前</th><th>调优后</th></tr></thead><tbody><tr><td>P50 响应时间</td><td>210 ms</td><td class="sr-good">38 ms</td></tr><tr><td>P99 响应时间</td><td>1,820 ms</td><td class="sr-good">92 ms</td></tr><tr><td>吞吐量（QPS）</td><td>430</td><td class="sr-good">2,150</td></tr><tr><td>错误率</td><td>2.4%</td><td class="sr-good">0.01%</td></tr></tbody></table>
+<h2>总结</h2><ul><li>虚拟线程适合 I/O 密集型任务，但要配合有界队列与背压策略；</li><li>任何线程池都要有明确的拒绝策略和可观测指标；</li><li>压测时同时观察吞吐、延迟分位与错误率，避免只看平均值。</li></ul></div>
+      <div class="sr-article-foot"><a href="index.html">← 返回笔记列表</a><span>下一篇：MySQL 索引下推 →</span></div>
+    </article>
+  </section>
+  <aside class="sr-aside">
+    <section class="sr-card sr-profile"><div class="sr-avatar">猫</div><h2>流浪猫 / ddlwwc</h2><p>后端工程师，喜欢把复杂问题讲简单。记录 Java、数据库、系统设计与日常阅读。</p><div class="sr-profile-stats"><div><b>667</b><span>文章</span></div><div><b>221</b><span>目录</span></div><div><b>16</b><span>标签</span></div></div></section>
+    <section class="sr-card"><h3 class="sr-card-title">目录索引</h3><ul class="sr-dirs"><li><a href="#">Java/并发<em>86</em></a></li><li><a href="#">Java/分布式<em>42</em></a></li><li><a href="#">数据库/MySQL<em>58</em></a></li><li><a href="#">算法<em>77</em></a></li><li><a href="#">工程实践<em>23</em></a></li><li><a href="#">面试资料<em>13</em></a></li><li><a href="#">随笔<em>18</em></a></li></ul></section>
+    <section class="sr-card"><h3 class="sr-card-title">标签云</h3><div class="sr-cloud"><a class="hot" href="#">Spring Boot</a><a class="" href="#">性能优化</a><a class="hot" href="#">MySQL</a><a class="hot" href="#">面试</a><a class="" href="#">Java 25</a><a class="hot" href="#">虚拟线程</a><a class="" href="#">Gitee</a><a class="" href="#">工程实践</a><a class="" href="#">消息队列</a><a class="" href="#">架构</a><a class="" href="#">算法</a><a class="" href="#">LeetCode</a><a class="" href="#">设计</a><a class="" href="#">前端</a><a class="" href="#">系统设计</a></div></section>
+  </aside>
+</main>
+<footer class="sr-footer">© 2026 Roamcattery · 在代码与生活之间，留一点空白。</footer>
+</body></html>

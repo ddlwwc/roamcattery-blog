@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Roamcattery 主题重做 · 原型预览</title>
+<style>
+:root{--bg:#0c0d10;--panel:#15171c;--line:#2a2d35;--ink:#f3f4f6;--soft:#b4bac6;--muted:#7f8796;--accent:#8ab4ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Helvetica Neue",Arial,sans-serif;line-height:1.6}
+a{color:inherit;text-decoration:none}
+header.top{max-width:1300px;margin:0 auto;padding:44px 24px 26px}
+.kicker{font-size:.72rem;letter-spacing:.2em;color:var(--accent);margin:0 0 10px}
+h1{font-size:2rem;margin:0 0 10px;letter-spacing:-.02em}
+.lead{color:var(--soft);max-width:760px;margin:0}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.meta span{font-size:.74rem;color:var(--soft);border:1px solid var(--line);background:var(--panel);padding:4px 10px;border-radius:999px}
+main{max-width:1300px;margin:0 auto;padding:10px 24px 70px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card-head{display:flex;align-items:baseline;gap:10px;padding:15px 18px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.num{font-family:ui-monospace,Menlo,monospace;font-size:.74rem;color:var(--muted)}
+.card h2{font-size:1.05rem;margin:0}
+.card .desc{width:100%;color:var(--soft);font-size:.8rem;margin:4px 0 0}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#0a0b0e}
+.thumb{padding:10px;display:block}
+.thumb + .thumb{border-left:1px solid var(--line)}
+.thumb img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:top center;display:block;border-radius:6px;border:1px solid var(--line);background:#111}
+.thumb span{display:block;font-size:.66rem;color:var(--muted);margin-top:6px;letter-spacing:.06em}
+.actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px 16px}
+.actions a{font-size:.76rem;padding:5px 11px;border:1px solid var(--line);border-radius:999px;color:var(--soft);background:#0f1115}
+.actions a:hover{border-color:var(--accent);color:var(--accent)}
+.note{margin-top:32px;padding:18px 20px;border:1px dashed var(--line);border-radius:12px;color:var(--soft);font-size:.82rem}
+.note b{color:var(--ink)}
+@media(max-width:920px){.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.thumbs{grid-template-columns:1fr}.thumb + .thumb{border-left:0;border-top:1px solid var(--line)}h1{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="kicker">ROAMCATTERY · THEME REDESIGN PROTOTYPE · IL7198</p>
+  <h1>10 套主题重做 · 静态原型预览</h1>
+  <p class="lead">保留现有 10 个主题 ID 与中文名，每套按独立视觉方向重做首页与文章页。点击缩略图或下方按钮打开对应页面；桌面按 1440px、手机按 390px 设计。当前仅为静态原型，尚未改动正式 Spring Boot 模板与 CSS。</p>
+  <div class="meta"><span>10 套主题</span><span>20 个页面</span><span>40 张截图</span><span>系统字体 + 纯 CSS 装饰</span><span>无外部资源</span></div>
+  <div class="meta"><a href="../screenshots/_sheet-home-desktop.png" target="_blank"><span>汇总拼图 · 桌面首页 ↗</span></a><a href="../screenshots/_sheet-post-desktop.png" target="_blank"><span>桌面文章页 ↗</span></a><a href="../screenshots/_sheet-home-mobile.png" target="_blank"><span>手机首页 ↗</span></a><a href="../screenshots/_sheet-post-mobile.png" target="_blank"><span>手机文章页 ↗</span></a></div>
+</header>
+<main>
+<div class="grid" id="grid"></div>
+<div class="note"><b>审阅方式：</b>先看每套的桌面首页、桌面文章页、手机首页、手机文章页（缩略图即对应截图）。将鼠标悬停在缩略图上可看大图，或直接点击「桌面首页」「文章页」「手机首页」「手机文章页」打开 HTML 原型。有不满意的直接指出主题名与具体位置，我会修改后重新截图；10 套全部明确确认后才开始正式模板与 CSS 落地。</div>
+</main>
+<script>
+const THEMES=[
+["classic","经典文档","书籍目录 / 学术期刊：象牙纸、墨黑、酒红，宋体与 Georgia 衬线，点线目录列表，文章页首字下沉"],
+["sidebar-left","左侧目录","现代文档站 / API 手册：冷灰蓝 + 电光蓝，左侧固定目录树与搜索，右侧紧凑双列卡片"],
+["sidebar-right","右侧索引","个人知识笔记：奶油底 + 赤陶橙，右栏作者卡/目录索引/标签云，左侧大日期条目"],
+["gallery","卡片画廊","暗色作品集：深炭黑 + 霓虹渐变，3 列瀑布流、CSS 渐变几何封面，深框白阅读面板"],
+["magazine","杂志封面","高端文化杂志：米白 + 牛津酒红 + 黑，通栏封面大标题、非对称主推与特写网格，首字下沉与拉引文"],
+["timeline","时间轴","现代编年史：浅石色 + 森林绿，等宽日期与竖向时间线节点，桌面左右交错/手机单列，文章页日期轨道"],
+["terminal","终端","IDE / 命令行：深黑灰 + 霓虹青绿，全等宽，窗口栏与标签页，ls -la 文件表首页，编辑器窗口文章页"],
+["midnight","暗夜极简","暗色 SaaS 玻璃拟态：深蓝黑渐变、玻璃边框、蓝紫微光，居中 Bento 卡片网格与玻璃文章面板"],
+["newspaper","复古报纸","独立大报：旧纸米黄 + 深墨 + 红印章，报头版次栏、主稿跨栏与 3 栏小报，文章页桌面双栏正文"],
+["minimal","极简留白","瑞士国际主义 / 白盒画廊：纯白 + 黑 + 灰细线，超大轮廓编号、大留白、无阴影无圆角，窄版心"]
+];
+const grid=document.getElementById('grid');
+THEMES.forEach(([id,name,desc],i)=>{
+  const n=String(i+1).padStart(2,'0');
+  const shots=[["home-desktop","桌面首页"],["post-desktop","桌面文章页"],["home-mobile","手机首页"],["post-mobile","手机文章页"]];
+  grid.insertAdjacentHTML('beforeend',`<section class="card"><div class="card-head"><span class="num">${n}</span><h2>${name} <span class="num">${id}</span></h2><p class="desc">${desc}</p></div><div class="thumbs">${shots.map(([s,label])=>`<a class="thumb" href="../screenshots/${id}-${s}.png" target="_blank"><img loading="lazy" src="../screenshots/${id}-${s}.png" alt="${name} ${label}"><span>${label}${s.includes('mobile')?' · 390px':' · 1440px'}</span></a>`).join('')}</div><div class="actions"><a href="${id}/index.html" target="_blank">桌面首页</a><a href="${id}/post.html" target="_blank">文章页</a><a href="../screenshots/${id}-home-desktop.png" target="_blank">首页桌面截图</a><a href="../screenshots/${id}-post-desktop.png" target="_blank">文章桌面截图</a><a href="../screenshots/${id}-home-mobile.png" target="_blank">首页手机截图</a><a href="../screenshots/${id}-post-mobile.png" target="_blank">文章手机截图</a></div></section>`);
+});
+</script>
+</body>
+</html>
