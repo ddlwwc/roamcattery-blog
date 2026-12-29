@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('同步监控')}"></head>
+<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <div class="admin-bar">
+        <h1>Gitee 同步监控</h1>
+        <div class="admin-actions">
+            <a class="button ghost" th:href="@{/admin/sync}">← 同步设置</a>
+            <a class="button ghost" th:href="@{/admin}">文章管理</a>
+        </div>
+    </div>
+
+    <div class="card monitor-card" th:if="${task != null}" id="task-panel"
+         th:attr="data-task-id=${task.id}">
+        <div class="monitor-head">
+            <h2>同步任务 <code th:text="${task.id}">task</code></h2>
+            <span class="badge" id="task-status" th:classappend="${task.statusCss}" th:text="${task.statusLabel}">同步中</span>
+        </div>
+        <p class="hint">
+            仓库 <code th:text="${task.repo}">ddlwwc/kb</code>
+            · 分支 <code th:text="${task.branch}">master</code>
+            · 目录 <code th:text="${task.path == '' ? '整个仓库' : task.path}">整个仓库</code>
+        </p>
+
+        <div class="progress" role="progressbar" aria-label="同步进度">
+            <div class="progress-bar" id="task-bar" th:style="'width:' + ${task.progressPercent} + '%'"></div>
+        </div>
+        <div class="monitor-stats">
+            <span>总数 <strong id="stat-total" th:text="${task.total}">0</strong></span>
+            <span>已处理 <strong id="stat-processed" th:text="${task.processed}">0</strong></span>
+            <span>新增 <strong id="stat-created" th:text="${task.created}">0</strong></span>
+            <span>更新 <strong id="stat-updated" th:text="${task.updated}">0</strong></span>
+            <span>失败 <strong id="stat-failed" th:text="${task.failed}">0</strong></span>
+        </div>
+        <p class="hint">
+            开始时间：<span th:text="${task.startedAtText}">-</span>
+            <span th:if="${task.finishedAt != null}"> · 结束时间：<span th:text="${task.finishedAtText}">-</span></span>
+        </p>
+        <p class="hint" id="task-message" th:if="${task.message != null and !task.message.isBlank()}"
+           th:text="${task.message}">消息</p>
+
+        <div class="error" id="task-errors" th:if="${!task.errors.isEmpty()}">
+            <ul id="task-error-list">
+                <li th:each="e : ${task.errors}" th:text="${e}">错误</li>
+            </ul>
+            <p class="hint" th:if="${task.errorsTruncated}">仅展示前 100 条错误。</p>
+        </div>
+    </div>
+
+    <div class="card monitor-card" th:if="${task == null}">
+        <div class="empty">还没有同步任务，请到 <a th:href="@{/admin/sync}">Gitee 同步</a> 页面开始同步。</div>
+    </div>
+
+    <div class="card monitor-history">
+        <h2>最近同步任务</h2>
+        <div class="empty" th:if="${tasks.isEmpty()}">还没有同步任务。</div>
+        <table class="admin-table" th:if="${!tasks.isEmpty()}">
+            <thead>
+            <tr>
+                <th>开始时间</th>
+                <th>仓库 / 目录</th>
+                <th>状态</th>
+                <th>进度</th>
+                <th>新增 / 更新 / 失败</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${tasks}">
+                <td th:text="${t.startedAtText}">2026-01-01 00:00:00</td>
+                <td>
+                    <code th:text="${t.repo}">repo</code>
+                    <div class="hint" th:text="${t.path == '' ? '整个仓库' : t.path}">整个仓库</div>
+                </td>
+                <td><span class="badge" th:classappend="${t.statusCss}" th:text="${t.statusLabel}">状态</span></td>
+                <td th:text="${t.processed + ' / ' + t.total}">0 / 0</td>
+                <td th:text="${t.created + ' / ' + t.updated + ' / ' + t.failed}">0 / 0 / 0</td>
+                <td><a th:href="@{/admin/sync/monitor(task=${t.id})}">查看</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+
+<script th:if="${task != null and task.running}">
+    (function () {
+        const panel = document.getElementById('task-panel');
+        if (!panel) return;
+        const taskId = panel.dataset.taskId;
+        const $ = (id) => document.getElementById(id);
+        let reloaded = false;
+
+        async function poll() {
+            try {
+                const res = await fetch('/admin/sync/tasks/' + encodeURIComponent(taskId), {
+                    headers: {'Accept': 'application/json'}
+                });
+                if (!res.ok) return;
+                const t = await res.json();
+                $('stat-total').textContent = t.total;
+                $('stat-processed').textContent = t.processed;
+                $('stat-created').textContent = t.created;
+                $('stat-updated').textContent = t.updated;
+                $('stat-failed').textContent = t.failed;
+                const bar = $('task-bar');
+                bar.style.width = (t.total > 0 ? Math.min(100, Math.round(t.processed * 100 / t.total)) : (t.running ? 0 : 100)) + '%';
+                const status = $('task-status');
+                status.textContent = t.statusLabel;
+                status.className = 'badge ' + t.statusCss;
+                const msg = $('task-message');
+                if (t.message) {
+                    msg.textContent = t.message;
+                    msg.style.display = '';
+                }
+                if (t.errors && t.errors.length > 0) {
+                    let box = $('task-errors');
+                    if (!box) {
+                        box = document.createElement('div');
+                        box.id = 'task-errors';
+                        box.className = 'error';
+                        const ul = document.createElement('ul');
+                        ul.id = 'task-error-list';
+                        box.appendChild(ul);
+                        panel.appendChild(box);
+                    }
+                    const list = $('task-error-list');
+                    list.replaceChildren(...t.errors.map((e) => {
+                        const li = document.createElement('li');
+                        li.textContent = e;
+                        return li;
+                    }));
+                }
+                if (!t.running && !reloaded) {
+                    reloaded = true;
+                    setTimeout(() => window.location.reload(), 800);
+                }
+            } catch (e) {
+                // 网络抖动时下次轮询重试
+            }
+        }
+
+        setInterval(poll, 800);
+        poll();
+    })();
+</script>
+</body>
+</html>

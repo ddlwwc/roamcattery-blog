@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('首页')}"></head>
+<body class="public-page theme-sidebar-right" th:attr="data-theme=${activeTheme.id}">
+<header class="t-sl-right-header">
+    <div class="t-sl-right-top">
+        <span class="t-sl-right-mark">R</span>
+        <a class="brand" th:href="@{/}">Roamcattery</a>
+        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+    </div>
+</header>
+<div class="t-sl-right-shell">
+    <main class="t-sl-right-main">
+        <section class="t-sl-right-hero">
+            <p class="t-sl-right-eyebrow">JOURNAL</p>
+            <h1>随想与记录</h1>
+            <p>关于技术、生活与猫的一些笔记。</p>
+        </section>
+        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
+            当前目录：<code th:text="${currentDir}">posts</code>
+        </div>
+        <div class="empty" th:if="${page.records.isEmpty()}">
+            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
+        </div>
+        <div class="t-sl-right-list">
+            <article class="t-sl-right-card" th:each="post : ${page.records}">
+                <div class="t-sl-right-card-top">
+                    <time th:text="${post.publishedDate}">2026-01-01</time>
+                    <span class="badge pdf" th:if="${post.pdf}">PDF</span>
+                    <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
+                          th:text="${post.dirPath}">目录</span>
+                </div>
+                <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
+                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+            </article>
+        </div>
+        <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
+    </main>
+    <aside class="t-sl-right-side">
+        <div class="t-sl-right-side-title">索引</div>
+        <th:block th:replace="~{fragments :: dirTreeList(${dirTree}, ${currentDir})}"></th:block>
+        <p class="t-sl-right-side-note" th:if="${dirTree.isEmpty()}">暂无目录</p>
+    </aside>
+</div>
+<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+</body>
+</html>

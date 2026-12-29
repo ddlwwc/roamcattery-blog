@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${post.id == null ? '新建文章' : '编辑文章'})}"></head>
+<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 th:text="${post.id == null ? '新建文章' : '编辑文章'}">新建文章</h1>
+    <p class="error" th:if="${error}" th:text="${error}">错误</p>
+    <form method="post" th:action="@{/admin/posts/save}" th:object="${post}" class="stack">
+        <input type="hidden" th:field="*{id}">
+        <label>标题
+            <input type="text" th:field="*{title}" maxlength="255" required placeholder="文章标题">
+        </label>
+        <label>摘要（可选）
+            <textarea th:field="*{summary}" rows="2" maxlength="500" placeholder="列表页展示的摘要"></textarea>
+        </label>
+        <div class="form-row">
+            <label>发布日期
+                <input type="datetime-local" name="publishedAt" th:value="${post.publishedAtInput}">
+            </label>
+            <label class="check">
+                <input type="checkbox" th:field="*{draft}"> 存为草稿
+            </label>
+        </div>
+        <label th:if="${!post.pdf}">正文（Markdown）
+            <textarea th:field="*{contentMd}" rows="22" required
+                      placeholder="支持 Markdown：标题、列表、代码块、表格、链接..."></textarea>
+        </label>
+        <p class="hint" th:if="${post.pdf}">这是一个 PDF 文章，附件内容保持不变；可以在这里修改标题、摘要、发布日期或草稿状态。</p>
+        <div class="form-actions">
+            <button type="submit" class="button">保存</button>
+            <a th:href="@{/admin}">取消</a>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

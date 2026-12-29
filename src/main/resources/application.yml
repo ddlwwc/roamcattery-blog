@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: roamcattery-blog
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/roamcattery_blog?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  thymeleaf:
+    cache: false
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 200MB
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      tracking-modes: cookie
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+blog:
+  page-size: 10
+  upload-dir: ${BLOG_UPLOAD_DIR:data/uploads}
+  admin:
+    password: ${BLOG_ADMIN_PASSWORD:admin123}
+  seed-demo: ${BLOG_SEED_DEMO:true}
+  jwt:
+    secret: ${BLOG_JWT_SECRET:}
+    expire-days: ${BLOG_JWT_EXPIRE_DAYS:365}
+  gitee:
+    sync-threads: ${GITEE_SYNC_THREADS:6}

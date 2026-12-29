@@ -1,0 +1,229 @@
+:root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --surface-2: #f3f1ec;
+    --text: #1f2933;
+    --text-soft: #4b5563;
+    --muted: #6b7280;
+    --border: #e5e0d8;
+    --accent: #3b6ea5;
+    --accent-hover: #2c5685;
+    --accent-soft: #eef4fb;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --success-bg: #ecfdf5;
+    --success-border: #a7f3d0;
+    --success-text: #065f46;
+    --code-bg: #f1f5f9;
+    --code-ink: #0f172a;
+    --pre-bg: #1e293b;
+    --pre-text: #e2e8f0;
+    --radius: 6px;
+    --radius-sm: 4px;
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", sans-serif;
+    --font-heading: Georgia, "Songti SC", "STSong", "Times New Roman", serif;
+}
+
+body.theme-classic {
+    background: var(--bg);
+}
+
+body.theme-classic .t-classic-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.t-classic-header-inner {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.t-classic-header .brand {
+    font-family: var(--font-heading);
+    font-size: 1.85rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--text);
+}
+
+.t-classic-tagline {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+}
+
+.t-classic-header .site-nav {
+    justify-content: center;
+    margin-top: 6px;
+}
+
+.t-classic-main {
+    max-width: 880px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 36px 20px 64px;
+}
+
+.t-classic-hero {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.t-classic-hero h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+}
+
+.t-classic-hero p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.t-classic-layout {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 30px;
+    align-items: start;
+}
+
+.t-classic-layout.no-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.t-classic-side {
+    position: sticky;
+    top: 16px;
+    border-right: 1px solid var(--border);
+    padding-right: 14px;
+}
+
+.t-classic-side-title {
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 0.76rem;
+    letter-spacing: 0.18em;
+}
+
+.t-classic-side .dir-tree a {
+    color: var(--text-soft);
+}
+
+.t-classic-post {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.t-classic-post:first-of-type {
+    padding-top: 0;
+}
+
+.t-classic-post-date {
+    padding-top: 4px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.t-classic-post h2 {
+    margin: 0 0 8px;
+    font-size: 1.32rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.t-classic-post h2 a {
+    color: var(--text);
+}
+
+.t-classic-post h2 a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.t-classic-post-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 8px;
+}
+
+.t-classic-post-summary {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 0.94rem;
+    line-height: 1.7;
+}
+
+.t-classic-article {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.t-classic-article h1 {
+    margin: 0 0 10px;
+    font-family: var(--font-heading);
+    font-size: 2.05rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.t-classic-article .post-meta-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+    color: var(--muted);
+    font-size: 0.86rem;
+}
+
+.t-classic-article .post-summary {
+    margin: 0 0 26px;
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    color: var(--text-soft);
+    font-size: 1rem;
+}
+
+body.theme-classic .t-classic-article .post-body h2 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+}
+
+body.theme-classic .site-footer {
+    background: transparent;
+}
+
+@media (max-width: 720px) {
+    .t-classic-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .t-classic-side {
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 0 0 12px;
+    }
+
+    .t-classic-post {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}

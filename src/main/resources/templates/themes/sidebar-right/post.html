@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${post.title})}"></head>
+<body class="public-page theme-sidebar-right" th:attr="data-theme=${activeTheme.id}">
+<header class="t-sl-right-header">
+    <div class="t-sl-right-top">
+        <span class="t-sl-right-mark">R</span>
+        <a class="brand" th:href="@{/}">Roamcattery</a>
+        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+    </div>
+</header>
+<div class="t-sl-right-shell">
+    <main class="t-sl-right-main">
+        <article class="t-sl-right-article">
+            <p class="t-sl-right-eyebrow">ARTICLE</p>
+            <h1 th:text="${post.title}">文章标题</h1>
+            <div class="post-meta-line">
+                <time th:text="${post.publishedDate}">2026-01-01</time>
+                <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
+                      th:text="${post.dirPath}">目录</span>
+            </div>
+            <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
+               th:text="${post.summary}">摘要</p>
+
+            <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+            <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+
+            <p class="back"><a th:href="@{/}">← 返回首页</a></p>
+        </article>
+    </main>
+    <aside class="t-sl-right-side">
+        <div class="t-sl-right-side-title">导航</div>
+        <nav class="t-sl-right-post-nav">
+            <a th:href="@{/}">← 全部文章</a>
+        </nav>
+        <p class="t-sl-right-side-note">关于技术、生活与猫的一些笔记。</p>
+    </aside>
+</div>
+<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+</body>
+</html>

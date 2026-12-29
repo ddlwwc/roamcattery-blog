@@ -1,0 +1,244 @@
+:root {
+    --bg: #f5f0e6;
+    --surface: #fffdf8;
+    --surface-2: #f0e7d6;
+    --text: #1c1917;
+    --text-soft: #57534e;
+    --muted: #8a8175;
+    --border: #d9ccb6;
+    --accent: #9a3412;
+    --accent-hover: #7c2d12;
+    --accent-soft: #f7e7d8;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --success-bg: #ecfdf5;
+    --success-border: #a7f3d0;
+    --success-text: #065f46;
+    --code-bg: #f0e7d6;
+    --code-ink: #3f2a1a;
+    --pre-bg: #292524;
+    --pre-text: #f5f0e6;
+    --radius: 2px;
+    --radius-sm: 2px;
+    --shadow: none;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-heading: "Palatino", Georgia, "Songti SC", "STSong", serif;
+}
+
+body.theme-magazine {
+    background: var(--bg);
+}
+
+.t-magazine-masthead {
+    border-top: 6px solid var(--text);
+    border-bottom: 1px solid var(--text);
+    background: var(--surface);
+}
+
+.t-magazine-masthead-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 10px 20px 16px;
+    text-align: center;
+}
+
+.t-magazine-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.t-magazine-masthead .brand {
+    display: block;
+    margin: 2px auto 10px;
+    color: var(--text);
+    font-family: var(--font-heading);
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.t-magazine-masthead .site-nav {
+    justify-content: center;
+}
+
+.t-magazine-main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 34px 20px 64px;
+}
+
+.t-magazine-cover {
+    padding: 16px 0 30px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid var(--text);
+}
+
+.t-magazine-kicker {
+    margin: 0 0 10px;
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+}
+
+.t-magazine-cover h1 {
+    margin: 0 0 14px;
+    max-width: 920px;
+    font-family: var(--font-heading);
+    font-size: clamp(2.1rem, 5vw, 3.4rem);
+    line-height: 1.12;
+    font-weight: 600;
+}
+
+.t-magazine-cover h1 a {
+    color: var(--text);
+}
+
+.t-magazine-cover h1 a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.t-magazine-deck {
+    margin: 0 0 14px;
+    max-width: 760px;
+    color: var(--text-soft);
+    font-family: var(--font-heading);
+    font-size: 1.12rem;
+    line-height: 1.65;
+}
+
+.t-magazine-lead-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.t-magazine-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 30px;
+    margin-top: 10px;
+}
+
+.t-magazine-card {
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.t-magazine-card-num {
+    margin: 0 0 4px;
+    color: var(--accent);
+    font-family: var(--font-heading);
+    font-size: 0.82rem;
+    font-style: italic;
+}
+
+.t-magazine-card h2 {
+    margin: 0 0 8px;
+    font-family: var(--font-heading);
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.t-magazine-card h2 a {
+    color: var(--text);
+}
+
+.t-magazine-card h2 a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.t-magazine-card p {
+    margin: 0 0 8px;
+    color: var(--text-soft);
+    font-size: 0.93rem;
+}
+
+.t-magazine-card-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.t-magazine-article {
+    max-width: 780px;
+    margin: 0 auto;
+}
+
+.t-magazine-article h1 {
+    margin: 0 0 14px;
+    font-family: var(--font-heading);
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    line-height: 1.16;
+    font-weight: 600;
+}
+
+.t-magazine-article .post-meta-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.84rem;
+}
+
+.t-magazine-article .post-body {
+    font-family: var(--font-heading);
+    font-size: 1.04rem;
+    line-height: 1.85;
+}
+
+.t-magazine-article .post-body > p:first-of-type::first-letter {
+    float: left;
+    padding: 4px 10px 0 0;
+    color: var(--accent);
+    font-family: var(--font-heading);
+    font-size: 3.2rem;
+    line-height: 0.85;
+    font-weight: 700;
+}
+
+body.theme-magazine .dir-chips a {
+    border-radius: 0;
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-soft);
+}
+
+body.theme-magazine .dir-chips a.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--surface);
+}
+
+@media (max-width: 720px) {
+    .t-magazine-masthead .brand {
+        font-size: 1.8rem;
+    }
+
+    .t-magazine-grid {
+        grid-template-columns: 1fr;
+    }
+}

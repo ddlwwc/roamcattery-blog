@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('出错了')}"></head>
+<body class="error-page-body"
+      th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}"
+      th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container narrow">
+    <section class="error-page">
+        <p class="error-code" th:text="${status != null ? status : '错误'}">404</p>
+        <h1 th:text="${status != null and status == 404 ? '页面未找到' : '页面出错了'}">页面未找到</h1>
+        <p class="hint">你访问的页面不存在或暂时不可用。</p>
+        <p><a class="button" th:href="@{/}">返回首页</a></p>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

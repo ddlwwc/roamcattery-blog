@@ -1,0 +1,244 @@
+:root {
+    --bg: #050807;
+    --surface: #0b1210;
+    --surface-2: #101a16;
+    --text: #d1fae5;
+    --text-soft: #a7f3d0;
+    --muted: #6ee7b7;
+    --border: #14532d;
+    --accent: #22c55e;
+    --accent-hover: #4ade80;
+    --accent-soft: #052e16;
+    --danger: #f87171;
+    --danger-soft: #450a0a;
+    --danger-border: #991b1b;
+    --success-bg: #052e16;
+    --success-border: #166534;
+    --success-text: #86efac;
+    --code-bg: #052e16;
+    --code-ink: #86efac;
+    --pre-bg: #000000;
+    --pre-text: #86efac;
+    --radius: 0px;
+    --radius-sm: 0px;
+    --shadow: none;
+    --font-body: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --font-heading: var(--font-body);
+    --font-mono: var(--font-body);
+}
+
+body,
+body.theme-terminal {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+}
+
+body.theme-terminal .t-terminal-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 24px;
+    border-bottom: 1px dashed var(--border);
+    background: var(--surface);
+    font-size: 0.86rem;
+}
+
+.t-terminal-prompt {
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+.t-terminal-bar .brand {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.t-terminal-bar .site-nav {
+    margin-left: auto;
+}
+
+.t-terminal-bar .site-nav > a {
+    color: var(--text-soft);
+    font-family: var(--font-mono);
+}
+
+.t-terminal-bar .site-nav > a:hover {
+    color: var(--accent);
+}
+
+.t-terminal-main {
+    max-width: 900px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 26px 20px 60px;
+}
+
+.t-terminal-banner {
+    margin: 0 0 22px;
+    color: var(--text-soft);
+    font-size: 0.9rem;
+}
+
+.t-terminal-banner h1 {
+    margin: 0 0 6px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 400;
+}
+
+.t-terminal-banner p {
+    margin: 0;
+}
+
+body.theme-terminal .dir-chips a {
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-soft);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+}
+
+body.theme-terminal .dir-chips a.active {
+    background: var(--accent);
+    color: #03120a;
+}
+
+.t-terminal-list {
+    margin-top: 10px;
+}
+
+.t-terminal-entry {
+    margin: 0 0 16px;
+    padding: 6px 0 6px 16px;
+    border-left: 2px solid var(--border);
+}
+
+.t-terminal-entry:hover {
+    border-left-color: var(--accent);
+}
+
+.t-terminal-line {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.t-terminal-sigil {
+    color: var(--accent);
+    font-size: 0.82rem;
+}
+
+.t-terminal-entry h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.t-terminal-entry h2 a {
+    color: var(--text);
+}
+
+.t-terminal-entry h2 a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.t-terminal-entry time {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.t-terminal-entry p {
+    margin: 6px 0 0;
+    color: var(--text-soft);
+    font-size: 0.86rem;
+}
+
+.t-terminal-window {
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.t-terminal-window-bar {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.t-terminal-article {
+    padding: 24px 28px;
+}
+
+.t-terminal-article h1 {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 1.4rem;
+    font-weight: 400;
+}
+
+.t-terminal-article .post-meta-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.t-terminal-article .post-summary {
+    margin: 0 0 18px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+    color: var(--text-soft);
+}
+
+body.theme-terminal .post-body h1,
+body.theme-terminal .post-body h2,
+body.theme-terminal .post-body h3 {
+    color: var(--accent);
+    font-weight: 400;
+}
+
+body.theme-terminal .post-body a {
+    color: var(--accent);
+}
+
+body.theme-terminal .post-body blockquote {
+    background: var(--surface-2);
+}
+
+body.theme-terminal .pagination a,
+body.theme-terminal .pagination span {
+    color: var(--muted);
+}
+
+body.theme-terminal .site-footer {
+    background: transparent;
+    border-top: 1px dashed var(--border);
+    text-align: left;
+}
+
+@media (max-width: 640px) {
+    .t-terminal-bar {
+        padding: 12px 16px;
+    }
+
+    .t-terminal-window {
+        border-left: none;
+        border-right: none;
+    }
+
+    .t-terminal-article {
+        padding: 18px 16px;
+    }
+}
