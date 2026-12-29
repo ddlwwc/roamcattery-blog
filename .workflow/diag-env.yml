@@ -1,0 +1,46 @@
+version: "1.0"
+name: diag-env
+displayName: 主机环境诊断（临时）
+stages:
+- name: 诊断
+  displayName: 主机环境诊断
+  strategy: naturally
+  trigger: auto
+  steps:
+  - step: shell@agent
+    name: diag-host
+    displayName: 检查主机 Docker 与资源
+    schedulerType: DISTRIBUTED
+    hostGroupID:
+      ID: 个人
+      hostID:
+      - d7e35396-4d29-44e1-b256-a83355ddb947
+    scriptType: SH
+    gitClone: false
+    script: |-
+      echo "=== whoami ==="
+      id; echo "HOME=$HOME"; pwd
+      echo "=== os ==="
+      uname -a; cat /etc/os-release 2>/dev/null | head -4
+      echo "=== resources ==="
+      nproc; free -m 2>/dev/null | head -3; df -h / /var/lib/docker 2>/dev/null | head -5
+      echo "=== tools ==="
+      for t in docker curl wget git tar mysql; do printf "%s: " "$t"; command -v "$t" || echo missing; done
+      echo "=== docker ==="
+      docker version 2>&1 | head -20
+      docker compose version 2>&1 | head -2
+      docker ps -a --format '{{.Names}} | {{.Image}} | {{.Ports}} | {{.Status}}' 2>&1 | head -20
+      docker images --format '{{.Repository}}:{{.Tag}} | {{.Size}}' 2>&1 | head -20
+      echo "=== ports ==="
+      (ss -lntp 2>/dev/null || netstat -lntp 2>/dev/null) | head -30
+      echo "=== home/gitee_go ==="
+      ls -la "$HOME" 2>/dev/null | head -15
+      ls -la "$HOME/gitee_go" 2>/dev/null | head -10
+      echo "=== network probes ==="
+      for u in https://registry-1.docker.io/v2/ https://docker.m.daocloud.io/v2/ https://registry.cn-beijing.aliyuncs.com/v2/ https://gitee.com/ ; do printf "%s -> " "$u"; curl -s -o /dev/null -m 8 -w "%{http_code}\n" "$u" 2>&1; done
+      echo "=== done ==="
+triggers:
+  trigger: manual
+notify: []
+strategy:
+  blocking: true
