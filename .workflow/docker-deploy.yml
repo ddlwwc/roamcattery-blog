@@ -90,6 +90,7 @@ stages:
       BLOG_JWT_SECRET=$BLOG_JWT_SECRET
       BLOG_SEED_DEMO=true
       PUBLIC_HOST=new.roamcattery.com
+      BLOG_SITE_URL=https://new.roamcattery.com
       EOF
         umask 022
         log "initialized $DEPLOY_DIR/.env (secrets are not printed)"
@@ -105,6 +106,8 @@ stages:
       : "${BLOG_ADMIN_PASSWORD:?BLOG_ADMIN_PASSWORD missing in .env}"
       : "${BLOG_JWT_SECRET:?BLOG_JWT_SECRET missing in .env}"
       PUBLIC_HOST="${PUBLIC_HOST:-new.roamcattery.com}"
+      BLOG_SITE_URL="${BLOG_SITE_URL:-https://${PUBLIC_HOST}}"
+      export BLOG_SITE_URL
 
       ROOT_PW="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$DB_CONTAINER" | sed -n 's/^MYSQL_ROOT_PASSWORD=//p' | head -n1)"
       [ -n "$ROOT_PW" ] || fail "cannot read MySQL root credentials from $DB_CONTAINER"
@@ -160,6 +163,7 @@ stages:
             BLOG_ADMIN_PASSWORD: ${BLOG_ADMIN_PASSWORD}
             BLOG_JWT_SECRET: ${BLOG_JWT_SECRET}
             BLOG_UPLOAD_DIR: /app/data/uploads
+            BLOG_SITE_URL: ${BLOG_SITE_URL:-https://new.roamcattery.com}
             BLOG_SEED_DEMO: ${BLOG_SEED_DEMO:-true}
           volumes:
             - ./data/uploads:/app/data/uploads

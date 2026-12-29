@@ -32,8 +32,7 @@
             <div class="np-byline center">
                 <span>By 流浪猫</span>
                 <time th:text="${post.publishedDate}">2026-12-28</time>
-                <span th:text="${post.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
-                <span class="np-pdf" th:if="${post.pdf}">PDF</span>
+                <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
             </div>
             <div class="post-tags np-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
                 <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
@@ -41,13 +40,15 @@
         </header>
 
         <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-        <div class="post-body np-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+        <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+<div class="post-body np-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
         <footer class="np-article-foot">
             <a class="np-back" th:href="@{/}">← 返回头版</a>
             <a class="np-more" th:href="@{/tags}">按标签翻阅往期 →</a>
         </footer>
-    </article>
+    <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
 </main>
 <footer class="np-footer">
     <span>THE ROAMCATTERY · 记录技术与生活</span>

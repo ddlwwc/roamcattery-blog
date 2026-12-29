@@ -36,6 +36,10 @@ mybatis-plus:
 blog:
   page-size: 12
   upload-dir: ${BLOG_UPLOAD_DIR:data/uploads}
+  site-url: ${BLOG_SITE_URL:http://localhost:8080}
+  publish:
+    poll-interval-ms: 30000
+    initial-delay-ms: 1000
   admin:
     password: ${BLOG_ADMIN_PASSWORD:admin123}
   seed-demo: ${BLOG_SEED_DEMO:true}

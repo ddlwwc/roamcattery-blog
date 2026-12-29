@@ -45,7 +45,7 @@
                 <article class="tm-editor-content">
                     <div class="tm-edit-meta">
                         <span class="tm-tagline" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${'# ' + post.dirPath}"># Java / 并发</span>
-                        <span class="tm-edit-date"><time th:text="${post.publishedDate}">2026-12-28</time> · <span th:text="${post.readingMinutes}">8</span> min read</span>
+                        <span class="tm-edit-date"><time th:text="${post.publishedDate}">2026-12-28</time> · <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span></span>
                         <span class="tm-pdf-flag" th:if="${post.pdf}">PDF</span>
                     </div>
                     <h1><span class="tm-hash" aria-hidden="true"># </span><span th:text="${post.title}">文章标题</span></h1>
@@ -55,10 +55,12 @@
                     </div>
 
                     <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-                    <div class="post-body tm-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+                    <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+<div class="post-body tm-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
                     <p class="tm-back">$ cd .. <a th:href="@{/}">← 返回文件列表</a></p>
-                </article>
+                <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
             </div>
         </main>
     </div>

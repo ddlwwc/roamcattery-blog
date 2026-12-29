@@ -31,7 +31,7 @@
                 <span class="tl-dir" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
                 <span class="tl-pdf" th:if="${post.pdf}">PDF</span>
             </div>
-            <span class="tl-article-kind"><time th:text="${post.publishedDate}">2026-12-28</time> · <span th:text="${post.readingMinutes}">8</span> 分钟阅读</span>
+            <span class="tl-article-kind"><time th:text="${post.publishedDate}">2026-12-28</time> · <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span></span>
         </div>
         <h1 th:text="${post.title}">文章标题</h1>
         <p class="tl-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
@@ -40,13 +40,15 @@
         </div>
 
         <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-        <div class="post-body tl-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+        <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+<div class="post-body tl-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
         <div class="tl-article-foot">
             <a class="tl-back" th:href="@{/}">← 返回时间轴</a>
             <span class="tl-foot-note">CHRONICLE · ROAMCATTERY</span>
         </div>
-    </article>
+    <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
 </main>
 <footer class="tl-footer">© 2026 Roamcattery · 时间会记得每一次认真记录。</footer>
 </body>

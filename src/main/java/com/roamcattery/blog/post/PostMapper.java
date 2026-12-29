@@ -21,4 +21,8 @@ public interface PostMapper extends BaseMapper<Post> {
 
     @Select("SELECT DISTINCT dir_path FROM post WHERE dir_path IS NOT NULL AND dir_path <> ''")
     List<String> selectDistinctNonEmptyDirs();
+
+    @Update("UPDATE post SET published_at = scheduled_at, draft = 0, scheduled_at = NULL "
+            + "WHERE draft = 1 AND scheduled_at IS NOT NULL AND scheduled_at <= #{now}")
+    int publishDue(@Param("now") java.time.LocalDateTime now);
 }

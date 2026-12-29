@@ -18,10 +18,17 @@
             <label>发布日期
                 <input type="datetime-local" name="publishedAt" th:value="${post.publishedAtInput}">
             </label>
-            <label class="check">
-                <input type="checkbox" th:field="*{draft}"> 存为草稿
+            <label>定时发布时间（选择定时发布时必填）
+                <input type="datetime-local" name="scheduledAt" th:value="${post.scheduledAtInput}">
             </label>
         </div>
+        <fieldset class="publish-mode">
+            <legend>发布方式</legend>
+            <label class="check"><input type="radio" name="publishMode" value="PUBLISH" th:checked="${publishMode == 'PUBLISH'}"> 立即发布</label>
+            <label class="check"><input type="radio" name="publishMode" value="DRAFT" th:checked="${publishMode == 'DRAFT'}"> 存为草稿</label>
+            <label class="check"><input type="radio" name="publishMode" value="SCHEDULED" th:checked="${publishMode == 'SCHEDULED'}"> 定时发布</label>
+            <span class="hint">定时时间按 Asia/Shanghai 解释，必须晚于当前时间；草稿与定时文章不会出现在公开页面。</span>
+        </fieldset>
         <div class="form-row">
             <label>所在目录（留空为未分类）
                 <input type="text" name="dirPath" th:value="${post.dirPath}" list="directoryList"
@@ -42,13 +49,72 @@
             <textarea th:field="*{contentMd}" rows="22" required
                       placeholder="支持 Markdown：标题、列表、代码块、表格、链接..."></textarea>
         </label>
+        <div class="image-upload-box" th:if="${!post.pdf}">
+            <label for="imageUpload">插入图片</label>
+            <div class="image-upload-row">
+                <input type="file" id="imageUpload" accept="image/jpeg,image/png,image/webp,image/gif">
+                <span id="imageUploadStatus" class="hint" role="status"></span>
+            </div>
+            <span class="hint">支持 JPG、PNG、WebP、GIF，单张不超过 10MB；选择图片后自动上传并在正文光标处插入 Markdown。</span>
+        </div>
         <p class="hint" th:if="${post.pdf}">这是一个 PDF 文章，附件内容保持不变；可以在这里修改标题、摘要、发布日期、所在目录、标签或草稿状态。</p>
         <div class="form-actions">
             <button type="submit" class="button">保存</button>
+            <a th:if="${post.id != null}" th:href="@{/admin/posts/{id}/preview(id=${post.id})}" target="_blank" rel="noopener">预览</a>
             <a th:href="@{/admin}">取消</a>
         </div>
     </form>
 </main>
+<script th:if="${!post.pdf}">
+    (function () {
+        var input = document.getElementById('imageUpload');
+        var status = document.getElementById('imageUploadStatus');
+        var textarea = document.getElementById('contentMd');
+        if (!input || !textarea) {
+            return;
+        }
+        function insertAtCursor(text) {
+            var start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : textarea.value.length;
+            var end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : textarea.value.length;
+            var before = textarea.value.substring(0, start);
+            var after = textarea.value.substring(end);
+            var prefix = before && !/\n$/.test(before) ? '\n' : '';
+            textarea.value = before + prefix + text + '\n' + after;
+            var cursor = before.length + prefix.length + text.length + 1;
+            textarea.focus();
+            textarea.setSelectionRange(cursor, cursor);
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        function uploadSelected() {
+            if (!input.files || !input.files.length) {
+                return;
+            }
+            var formData = new FormData();
+            formData.append('file', input.files[0]);
+            status.textContent = '上传中…';
+            fetch('/admin/images/upload', { method: 'POST', body: formData })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { ok: response.ok, data: data };
+                    });
+                })
+                .then(function (result) {
+                    if (!result.ok || !result.data.url) {
+                        status.textContent = (result.data && result.data.error) || '上传失败';
+                        return;
+                    }
+                    var alt = input.files[0].name.replace(/\.[^.]+$/, '').replace(/[\[\]]/g, '') || '图片';
+                    insertAtCursor('![' + alt + '](' + result.data.url + ')');
+                    status.textContent = '已插入图片';
+                    input.value = '';
+                })
+                .catch(function () {
+                    status.textContent = '上传失败，请重试';
+                });
+        }
+        input.addEventListener('change', uploadSelected);
+    })();
+</script>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>

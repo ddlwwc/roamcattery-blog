@@ -7,9 +7,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import com.roamcattery.blog.theme.ThemeService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -39,6 +41,9 @@ public class AdminController {
     private final UploadService uploadService;
     private final GiteeSyncService giteeSyncService;
     private final JwtService jwtService;
+    private final PostViewService postViewService;
+    private final ThemeService themeService;
+    private final Clock clock;
     private final String adminPassword;
     private final int pageSize;
 
@@ -49,6 +54,9 @@ public class AdminController {
                            UploadService uploadService,
                            GiteeSyncService giteeSyncService,
                            JwtService jwtService,
+                           PostViewService postViewService,
+                           ThemeService themeService,
+                           Clock clock,
                            @Value("${blog.admin.password:}") String adminPassword,
                            @Value("${blog.page-size:12}") int pageSize) {
         this.postService = postService;
@@ -58,6 +66,9 @@ public class AdminController {
         this.uploadService = uploadService;
         this.giteeSyncService = giteeSyncService;
         this.jwtService = jwtService;
+        this.postViewService = postViewService;
+        this.themeService = themeService;
+        this.clock = clock;
         this.adminPassword = adminPassword;
         this.pageSize = pageSize;
     }
@@ -111,6 +122,7 @@ public class AdminController {
         post.setPublishedAt(LocalDateTime.now().withSecond(0).withNano(0));
         model.addAttribute("post", post);
         model.addAttribute("tagNames", "");
+        model.addAttribute("publishMode", "PUBLISH");
         addFormOptions(model);
         return "admin/form";
     }
@@ -125,6 +137,7 @@ public class AdminController {
         post.setTags(tags);
         model.addAttribute("post", post);
         model.addAttribute("tagNames", tags.stream().map(Tag::getName).reduce((a, b) -> a + ", " + b).orElse(""));
+        model.addAttribute("publishMode", post.getPublishMode());
         addFormOptions(model);
         return "admin/form";
     }
@@ -132,6 +145,7 @@ public class AdminController {
     @PostMapping("/posts/save")
     public String save(Post post,
                        @RequestParam(required = false) String tagNames,
+                       @RequestParam(required = false) String publishMode,
                        Model model) {
         Post existing = post.getId() == null ? null : postService.get(post.getId());
         if (post.getId() != null && existing == null) {
@@ -141,6 +155,21 @@ public class AdminController {
         if (pdf) {
             post.setKind("PDF");
         }
+        PublishMode mode = (publishMode == null || publishMode.isBlank())
+                ? (post.isDraft() ? PublishMode.DRAFT : PublishMode.PUBLISH)
+                : PublishMode.parse(publishMode);
+        if (mode == null) {
+            return formError(post, tagNames, "PUBLISH", "无效的发布方式", model);
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (mode == PublishMode.SCHEDULED) {
+            if (post.getScheduledAt() == null) {
+                return formError(post, tagNames, mode.name(), "定时发布时间不能为空", model);
+            }
+            if (!post.getScheduledAt().isAfter(now)) {
+                return formError(post, tagNames, mode.name(), "定时发布时间必须晚于当前时间", model);
+            }
+        }
         String rawDir = post.getDirPath() == null ? "" : post.getDirPath();
         String normalizedDir;
         List<String> parsedTags;
@@ -148,13 +177,13 @@ public class AdminController {
             normalizedDir = directoryService.normalize(rawDir);
             parsedTags = tagService.parseNames(tagNames);
         } catch (IllegalArgumentException e) {
-            return formError(post, tagNames, e.getMessage(), model);
+            return formError(post, tagNames, mode.name(), e.getMessage(), model);
         }
         if (post.getTitle() == null || post.getTitle().isBlank()) {
-            return formError(post, tagNames, "标题不能为空", model);
+            return formError(post, tagNames, mode.name(), "标题不能为空", model);
         }
         if (!pdf && (post.getContentMd() == null || post.getContentMd().isBlank())) {
-            return formError(post, tagNames, "正文不能为空", model);
+            return formError(post, tagNames, mode.name(), "正文不能为空", model);
         }
         post.setTitle(post.getTitle().trim());
         post.setDirPath(directoryService.ensureDirectories(normalizedDir));
@@ -171,9 +200,33 @@ public class AdminController {
         if (post.getSummary() != null) {
             post.setSummary(post.getSummary().trim());
         }
+        if (mode == PublishMode.SCHEDULED) {
+            post.setScheduledAt(post.getScheduledAt().withSecond(0).withNano(0));
+            post.setPublishedAt(post.getScheduledAt());
+            post.setDraft(true);
+        } else if (mode == PublishMode.DRAFT) {
+            post.setDraft(true);
+            post.setScheduledAt(null);
+        } else {
+            if (post.getPublishedAt() == null || post.getPublishedAt().isAfter(now)) {
+                post.setPublishedAt(now.withSecond(0).withNano(0));
+            }
+            post.setDraft(false);
+            post.setScheduledAt(null);
+        }
         postService.save(post);
         tagService.assignTags(post.getId(), parsedTags);
         return "redirect:/admin";
+    }
+
+    @GetMapping("/posts/{id}/preview")
+    public String preview(@PathVariable long id, Model model) {
+        Post post = postService.get(id);
+        if (post == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        postViewService.fillPreview(model, post);
+        return themeService.postTemplate();
     }
 
     @PostMapping("/posts/{id}/delete")
@@ -340,9 +393,10 @@ public class AdminController {
         model.addAttribute("directoryPaths", directoryService.allPaths());
     }
 
-    private String formError(Post post, String tagNames, String error, Model model) {
+    private String formError(Post post, String tagNames, String publishMode, String error, Model model) {
         model.addAttribute("error", error);
         model.addAttribute("tagNames", tagNames == null ? "" : tagNames);
+        model.addAttribute("publishMode", publishMode == null ? post.getPublishMode() : publishMode);
         addFormOptions(model);
         return "admin/form";
     }

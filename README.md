@@ -16,6 +16,9 @@
 
 - 首页文章预览（每套主题按自身视觉方向采用独立布局；每页 12 篇，仅展示已发布文章），带目录树/目录筛选与分页
 - 文章详情页（Markdown 渲染为 HTML；PDF 文章在页面内嵌入浏览器 PDF 预览）
+- 阅读辅助：自动目录（h2/h3，至少 2 个标题时显示）、上一篇/下一篇、相关文章、代码块一键复制、字数与预计阅读时长
+- 订阅与发现：RSS 2.0 `/rss.xml`、Atom `/atom.xml`、`/sitemap.xml`、`/robots.txt`、canonical/Open Graph/Twitter 与 `BlogPosting` JSON-LD、归档页 `/archive`
+- 图片与写作：编辑页上传图片并插入 Markdown（本地保存、`/media/...` 访问）、草稿预览 `/admin/posts/{id}/preview`、定时发布（Asia/Shanghai，到点自动发布并支持启动补发）
 - 10 套主题：每套主题拥有独立的首页/文章页/结果页模板与独立样式，布局、配色、字体、卡片形态与文章预览方式各不相同；主题由管理端统一设置
 - 搜索：公开站 `/search` 与后台文章列表搜索（多关键词 AND、忽略大小写、标题/摘要/正文/标签）
 - 标签：多标签维护、后台批量打标、公开 `/tags` 与 `/tags/{标签}` 页面
@@ -24,6 +27,23 @@
 - 后台 `/admin/upload`：批量上传文章文件（`.md` / `.markdown` / `.txt` / `.pdf`）
 - 后台 `/admin/sync`：Gitee OAuth 授权登录，配置仓库 / 分支 / 目录后拉取 Markdown 文章并增量同步，保留仓库目录结构
 - 首次启动自动建表（`schema.sql`）并在空库时写入两篇示例文章
+
+## 订阅、SEO 与归档
+
+- RSS 2.0：`/rss.xml`；Atom 1.0：`/atom.xml`；均输出最新 20 篇已发布文章。Markdown 文章包含渲染后的全文 HTML（站内链接与图片转为站点规范地址），PDF 文章只包含摘要与原文链接；草稿与定时文章不会出现。
+- 所有公开页面 `<head>` 包含 RSS/Atom 自动发现；首页、文章页、归档页与标签页输出 canonical，搜索页输出 `noindex`。
+- 已发布文章页输出 Open Graph、Twitter 摘要卡片与 `BlogPosting` JSON-LD；无封面图时不输出 `og:image`。
+- `/sitemap.xml` 包含首页、归档页、标签页和全部已发布文章；`/robots.txt` 禁止抓取 `/admin` 与 `/search` 并声明 sitemap 地址。
+- `/archive` 按年份倒序、同一年内按月份倒序全量展示已发布文章（含 PDF），不翻页，使用当前站点主题样式。
+
+## 阅读辅助、图片与定时发布
+
+- 文章页自动为 Markdown 的 h2/h3 生成唯一锚点与目录（至少 2 个标题时显示）；桌面默认展开、手机折叠，10 套主题均适配；有侧栏目录位置的主题放在侧栏，其余主题放正文前。
+- 文章底部展示按发布时间相邻的上一篇（更早）/下一篇（更晚）与最多 3 篇相关文章（同非空目录 2 分 + 每个共享标签 1 分，同分按发布日期倒序，无匹配不凑数）。
+- 代码块提供本地原生 JavaScript 复制按钮（无语法高亮）；Markdown 文章展示字数与 300 字/分钟的预计阅读时长；PDF 文章展示“PDF 文档 · 文件大小”。
+- 编辑页可上传 `jpg/jpeg/png/webp/gif` 图片（单张 ≤10MB，拒绝 SVG），保存到 `BLOG_UPLOAD_DIR/images/yyyy/MM/`，通过 `/media/{yyyy}/{MM}/{文件名}` 访问，并在正文光标处插入 Markdown。
+- 管理员可通过 `/admin/posts/{id}/preview` 按当前站点主题预览任意已保存文章（草稿、定时、已发布），不改变文章状态，不公开。
+- 发布方式支持立即发布、存为草稿、定时发布；定时时间按 `Asia/Shanghai` 解释且必须晚于当前时间；到点自动发布并把发布日期设为定时时间，服务启动时补发停机期间到期的文章。
 
 ## 主题切换
 
@@ -128,7 +148,8 @@ Gitee 同步支持两种登录方式（任选其一）：
 | `SERVER_PORT` | `8080` | 服务端口 |
 | `BLOG_ADMIN_PASSWORD` | `admin123` | 后台口令，留空则禁用后台 |
 | `BLOG_SEED_DEMO` | `true` | 空库首次启动时是否写入示例文章 |
-| `BLOG_UPLOAD_DIR` | `data/uploads` | PDF 附件保存目录 |
+| `BLOG_UPLOAD_DIR` | `data/uploads` | PDF 附件与 `images/` 图片保存目录 |
+| `BLOG_SITE_URL` | `http://localhost:8080` | 站点规范地址，用于 RSS/Atom、sitemap、canonical、Open Graph 与分享链接（生产建议设为正式域名，如 `https://new.roamcattery.com`） |
 | `BLOG_JWT_SECRET` | 空 | JWT 签名密钥；留空则首次启动时随机生成并保存到 `site_setting` 表的 `jwt.secret`，重启后继续使用 |
 | `BLOG_JWT_EXPIRE_DAYS` | `365` | 后台登录 JWT 有效天数 |
 | `GITEE_SYNC_THREADS` | `6` | Gitee 同步的并发线程数（1-16） |
@@ -145,7 +166,7 @@ Gitee 同步支持两种登录方式（任选其一）：
 
 主机侧约定（首次部署自动创建）：
 
-- 部署目录 `/opt/roamcattery-blog`：`docker-compose.yml`、`.env`（权限 600，首次部署随机生成数据库密码、后台口令和 JWT 密钥，不写入仓库）、`data/uploads`（PDF 附件持久化目录）。
+- 部署目录 `/opt/roamcattery-blog`：`docker-compose.yml`、`.env`（权限 600，首次部署随机生成数据库密码、后台口令和 JWT 密钥，不写入仓库）、`data/uploads`（PDF 附件与 `images/` 图片持久化目录）；部署脚本会为 `BLOG_SITE_URL` 提供默认 `https://<PUBLIC_HOST>`，已存在的旧 `.env` 可在其中追加 `BLOG_SITE_URL=https://new.roamcattery.com`。
 - 容器名 `roamcattery-blog`，端口 `8091 -> 8080`；镜像标签 `roamcattery-blog:latest` 并保留按构建时间命名的历史镜像标签。
 - 复用主机已有的 `blog-mysql` 容器（通过其所在 Docker 网络访问），只创建独立数据库 `roamcattery_blog` 和账号 `roamcattery`，不会修改已有 `blog` 库和 `blog-app` 容器。
 - 公网入口：部署脚本会写入 `/etc/nginx/conf.d/roamcattery-blog.conf`，把 `http://new.roamcattery.com/` 反向代理到 `127.0.0.1:8091` 并校验返回 200；`new.roamcattery.com` 走泛域名解析到同一台主机。可通过主机 `.env` 的 `PUBLIC_HOST` 改为其他域名。原有 `blog.roamcattery.com` 指向旧应用的配置保持不变。
@@ -157,19 +178,22 @@ Gitee 同步支持两种登录方式（任选其一）：
 src/main/java/com/roamcattery/blog/
 ├── BlogApplication.java
 ├── config/        # MyBatis-Plus 分页、后台登录拦截、示例数据
-├── post/          # 文章、标签、目录、上传、Gitee OAuth 同步
+├── post/          # 文章、标签、目录、上传、图片、定时发布、草稿预览、Gitee OAuth 同步
+├── site/          # 站点规范地址、RSS/Atom、sitemap/robots、归档页与 SEO
 ├── theme/         # 10 套主题目录与站点主题管理
-└── render/        # Markdown 渲染
+└── render/        # Markdown 渲染、自动目录与代码块标记
 src/main/resources/
 ├── application.yml
 ├── schema.sql
 ├── static/css/style.css
+├── static/js/blog.js
 └── templates/     # Thymeleaf 页面（首页、详情、后台、上传、同步）
 ```
 
 ## 说明
 
 - 后台使用 JWT 登录：登录后签发 JWT 存入 `blog_admin_token` Cookie（`HttpOnly` + `SameSite=Lax`，默认 365 天）；JWT 签名密钥持久化在数据库，所以重启服务不需要重新登录；点击后台「退出」会清除 Cookie，需要重新登录。OAuth 授权流程中的 state 仍临时使用 HttpSession（重启服务不影响已登录状态）。
-- `schema.sql` 每次启动执行（`CREATE TABLE IF NOT EXISTS`，幂等）；新增 `directory`、`tag`、`post_tag` 表，启动时会把现有 `post.dir_path` 回填到 `directory` 表。
+- `schema.sql` 每次启动执行（`CREATE TABLE IF NOT EXISTS`，幂等）；启动迁移会为升级库幂等补充 `post.scheduled_at` 列，并把现有 `post.dir_path` 回填到 `directory` 表。
+- 站点规范地址由 `BLOG_SITE_URL` 控制（本地默认 `http://localhost:8080`，生产应设为 `https://new.roamcattery.com`），RSS/Atom、sitemap、canonical、Open Graph、JSON-LD 与订阅正文中的相对链接均基于它生成。
 - 草稿不会出现在首页，也不能通过 `/posts/{id}` 或 `/files/{id}` 公开访问。
 - 测试使用独立 MySQL 测试库 `roamcattery_blog_test` 与本地 Gitee API stub，不会读写业务库 `roamcattery_blog`。

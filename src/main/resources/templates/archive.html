@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('归档')}"></head>
+<body class="public-page" th:classappend="' theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}"
+      th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container wide archive-page" data-layout="archive">
+    <section class="archive-hero">
+        <p class="archive-kicker">ARCHIVE</p>
+        <h1>归档</h1>
+        <p>按年份和月份浏览全部已发布文章，共 <span th:text="${postCount}">0</span> 篇。</p>
+    </section>
+    <div class="empty" th:if="${years == null or years.isEmpty()}">还没有已发布文章。</div>
+    <section class="archive-year" th:each="year : ${years}">
+        <h2 class="archive-year-title">
+            <span th:text="${year.year}">2026</span>
+            <small th:text="${year.count + ' 篇'}">0 篇</small>
+        </h2>
+        <div class="archive-month" th:each="month : ${year.months}">
+            <h3 class="archive-month-title" th:text="${month.label}">12 月</h3>
+            <ul class="archive-list">
+                <li th:each="item : ${month.posts}">
+                    <time th:datetime="${item.publishedDate}" th:text="${item.publishedDate}">2026-12-28</time>
+                    <a th:href="@{/posts/{id}(id=${item.id})}" th:text="${item.title}">文章标题</a>
+                    <span class="badge pdf" th:if="${item.pdf}">PDF</span>
+                </li>
+            </ul>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

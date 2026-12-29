@@ -1,6 +1,7 @@
 package com.roamcattery.blog.post;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -15,6 +16,7 @@ public class Post {
 
     public static final DateTimeFormatter INPUT_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     @TableId(type = IdType.AUTO)
     private Long id;
@@ -29,8 +31,13 @@ public class Post {
     private boolean draft;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime publishedAt;
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private LocalDateTime scheduledAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    @TableField(exist = false)
+    private String fileSizeText;
     @TableField(exist = false)
     private List<Tag> tags = new ArrayList<>();
 
@@ -126,6 +133,14 @@ public class Post {
         this.publishedAt = publishedAt;
     }
 
+    public LocalDateTime getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public void setScheduledAt(LocalDateTime scheduledAt) {
+        this.scheduledAt = scheduledAt;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -150,6 +165,43 @@ public class Post {
         this.tags = tags == null ? new ArrayList<>() : tags;
     }
 
+    public String getFileSizeText() {
+        return fileSizeText;
+    }
+
+    public void setFileSizeText(String fileSizeText) {
+        this.fileSizeText = fileSizeText;
+    }
+
+    public boolean isScheduled() {
+        return draft && scheduledAt != null;
+    }
+
+    public String getPublishStatusLabel() {
+        if (isScheduled()) {
+            return "定时发布";
+        }
+        return draft ? "草稿" : "已发布";
+    }
+
+    public String getPublishMode() {
+        if (isScheduled()) {
+            return "SCHEDULED";
+        }
+        return draft ? "DRAFT" : "PUBLISH";
+    }
+
+    public String getPublishDateText() {
+        if (isScheduled() && scheduledAt != null) {
+            return scheduledAt.format(DATE_TIME_FORMAT);
+        }
+        return getPublishedDate();
+    }
+
+    public String getScheduledAtInput() {
+        return scheduledAt == null ? "" : scheduledAt.format(INPUT_FORMAT);
+    }
+
     public String getPublishedAtInput() {
         return publishedAt == null ? "" : publishedAt.format(INPUT_FORMAT);
     }
@@ -171,7 +223,39 @@ public class Post {
     }
 
     public int getReadingMinutes() {
-        int length = contentText == null ? 0 : contentText.length();
-        return Math.max(1, (int) Math.ceil(length / 400.0));
+        return Math.max(1, (int) Math.ceil(getWordCount() / 300.0));
+    }
+
+    public int getWordCount() {
+        if (contentText == null || contentText.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        boolean inWord = false;
+        for (int i = 0; i < contentText.length(); ) {
+            int codePoint = contentText.codePointAt(i);
+            i += Character.charCount(codePoint);
+            if (Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HAN) {
+                count++;
+                inWord = false;
+            } else if (Character.isLetterOrDigit(codePoint)) {
+                if (!inWord) {
+                    count++;
+                    inWord = true;
+                }
+            } else {
+                inWord = false;
+            }
+        }
+        return count;
+    }
+
+    public String getReadingInfo() {
+        if (isPdf()) {
+            return fileSizeText == null || fileSizeText.isBlank()
+                    ? "PDF 文档"
+                    : "PDF 文档 · " + fileSizeText;
+        }
+        return "约 " + getWordCount() + " 字 · " + getReadingMinutes() + " 分钟";
     }
 }

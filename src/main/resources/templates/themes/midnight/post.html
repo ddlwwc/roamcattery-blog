@@ -25,8 +25,7 @@
         <div class="mn-panel-top">
             <span class="mn-badge">
                 <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">目录</span> · </th:block>
-                <span th:text="${post.readingMinutes} + ' min read'">8 min read</span>
-                <span th:if="${post.pdf}"> · PDF</span>
+                <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
             </span>
             <time th:text="${post.publishedDate}">2026-01-01</time>
         </div>
@@ -37,13 +36,15 @@
         </div>
 
         <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-        <div class="post-body mn-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+        <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+<div class="post-body mn-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
         <div class="mn-post-foot">
             <a th:href="@{/}">← 返回文章列表</a>
             <a th:href="@{/tags}">浏览全部标签 →</a>
         </div>
-    </article>
+    <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
 </main>
 
 <footer class="mn-footer">© 2026 Roamcattery · Crafted with CSS &amp; care.</footer>

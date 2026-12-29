@@ -73,12 +73,13 @@
                 </span>
             </td>
             <td>
-                <span class="badge" th:classappend="${post.draft} ? ' draft' : ' published'"
-                      th:text="${post.draft} ? '草稿' : '已发布'">已发布</span>
+                <span class="badge" th:classappend="${post.scheduled ? ' scheduled' : (post.draft ? ' draft' : ' published')}"
+                      th:text="${post.publishStatusLabel}">已发布</span>
             </td>
-            <td th:text="${post.publishedDate}">2026-01-01</td>
+            <td th:text="${post.publishDateText}">2026-01-01</td>
             <td class="row-actions">
                 <a th:href="@{/admin/posts/{id}/edit(id=${post.id})}">编辑</a>
+                <a th:href="@{/admin/posts/{id}/preview(id=${post.id})}" target="_blank" rel="noopener">预览</a>
                 <form method="post" th:action="@{/admin/posts/{id}/delete(id=${post.id})}" class="inline"
                       onsubmit="return confirm('确定删除这篇文章？')">
                     <button type="submit" class="link danger">删除</button>

@@ -32,7 +32,7 @@
   </div>
   <div class="sl-side-foot">
     <span class="sl-status-dot" aria-hidden="true"></span>
-    <span th:text="${'约 ' + post.readingMinutes + ' 分钟阅读'}">约 8 分钟阅读</span>
+    <span th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
   </div>
 </aside>
 <div class="sl-shell">
@@ -59,7 +59,7 @@
       <div class="sl-doc-meta">
         <span class="sl-badge" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
         <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
-        <span th:text="${post.readingMinutes + ' 分钟阅读'}">8 分钟阅读</span>
+        <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
         <span class="sl-pdf" th:if="${post.pdf}">PDF</span>
       </div>
       <h1 th:text="${post.title}">文章标题</h1>
@@ -68,17 +68,22 @@
         <a class="sl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
       </div>
       <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+      <div class="sl-mobile-toc">
+        <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+      </div>
       <div class="post-body sl-doc-body" th:utext="${html}">正文</div>
       <div class="sl-doc-foot">
         <a th:href="@{/}">← 返回文档列表</a>
         <a th:href="@{/tags}">浏览全部标签 →</a>
       </div>
-    </article>
+    <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
     <aside class="sl-toc" aria-label="文档信息">
       <div class="sl-toc-label">文档信息</div>
       <span class="sl-toc-meta" th:text="${'发布于 ' + post.publishedDate}">发布于 2026-12-28</span>
-      <span class="sl-toc-meta" th:text="${'约 ' + post.readingMinutes + ' 分钟'}">约 8 分钟</span>
+      <span class="sl-toc-meta post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
       <span class="sl-toc-meta" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${'目录：' + post.dirPath}">目录</span>
+<th:block th:replace="~{fragments :: toc(${toc}, 'side')}"></th:block>
       <div class="sl-toc-sep"></div>
       <a th:href="@{/}">← 返回首页</a>
       <a th:href="@{/tags}">浏览标签</a>

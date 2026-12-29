@@ -27,7 +27,7 @@
       <div class="g-post-meta">
         <time th:text="${post.publishedDate}">2026.12.28</time>
         <span aria-hidden="true">·</span>
-        <span th:text="${post.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
+        <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
         <span class="g-pdf" th:if="${post.pdf}">PDF</span>
       </div>
       <div class="post-tags g-post-tagrow" th:if="${post.tags != null and !post.tags.isEmpty()}">
@@ -37,13 +37,15 @@
   </div>
   <article class="g-panel">
     <p class="g-panel-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-    <div class="post-body g-panel-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+    <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+<div class="post-body g-panel-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
     <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
     <div class="g-post-foot">
       <a th:href="@{/}">← 返回画廊</a>
       <a th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:href="@{/(dir=${post.dirPath})}" th:text="'同目录作品：' + ${post.dirPath} + ' →'">同目录作品</a>
     </div>
-  </article>
+  <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
 </main>
 <footer class="g-footer">
   <span>© 2026 Roamcattery</span>

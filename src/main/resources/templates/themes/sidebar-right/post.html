@@ -26,7 +26,7 @@
       <h1 th:text="${post.title}">文章标题</h1>
       <div class="sr-article-meta">
         <span th:text="${post.publishedYear + ' 年 ' + post.publishedMonth + ' 月 ' + post.publishedDay + ' 日'}">2026 年 12 月 28 日</span>
-        <span th:text="${post.readingMinutes + ' 分钟阅读'}">8 分钟阅读</span>
+        <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
         <span class="sr-pdf" th:if="${post.pdf}">PDF</span>
       </div>
       <div class="post-tags sr-tags sr-article-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
@@ -39,7 +39,8 @@
         <a th:href="@{/}">← 返回笔记列表</a>
         <a th:href="@{/tags}">浏览标签 →</a>
       </div>
-    </article>
+    <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
   </section>
   <aside class="sr-aside" aria-label="侧栏">
     <section class="sr-card sr-profile">
@@ -47,9 +48,12 @@
       <h2>流浪猫 / ddlwwc</h2>
       <p>后端工程师，喜欢把复杂问题讲简单。记录 Java、数据库、系统设计与日常阅读。</p>
       <div class="sr-profile-stats">
-        <div><b th:text="${post.readingMinutes}">8</b><span>分钟</span></div>
+        <div><b th:text="${post.wordCount}">0</b><span>字</span></div>
         <div><b th:text="${post.publishedMonth + '/' + post.publishedDay}">12/28</b><span>发布</span></div>
       </div>
+    </section>
+    <section class="sr-card" th:if="${toc != null and !toc.isEmpty()}">
+      <th:block th:replace="~{fragments :: toc(${toc}, 'side')}"></th:block>
     </section>
     <section class="sr-card">
       <h3 class="sr-card-title">导航</h3>

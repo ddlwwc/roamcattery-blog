@@ -43,23 +43,21 @@
         <span>·</span>
 
       </th:block>
-      <span th:text="${'约 ' + post.readingMinutes + ' 分钟读完'}">约 8 分钟读完</span>
-      <th:block th:if="${post.pdf}">
-        <span>·</span>
-        <span class="cl-pdf">PDF 文档</span>
-      </th:block>
+      <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
     </div>
     <div class="post-tags cl-article-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
       <a class="cl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
     </div>
     <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-    <div class="post-body cl-article-body" th:utext="${html}">正文</div>
+    <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+<div class="post-body cl-article-body" th:utext="${html}">正文</div>
     <div class="cl-endmark" aria-hidden="true">◆</div>
     <div class="cl-article-foot">
       <a th:href="@{/}">← 返回首页</a>
       <a th:href="@{/tags}">浏览全部标签 →</a>
     </div>
-  </article>
+  <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
 </main>
 <footer class="cl-footer">
   <div class="cl-footer-rule"></div>

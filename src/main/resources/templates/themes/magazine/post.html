@@ -28,21 +28,23 @@
     <p class="mg-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">导语</p>
     <div class="mg-byline">
       <time th:text="${post.publishedDate}">2026.12.28</time>
-      <span th:text="${post.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
+      <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
       <span th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
       <span class="mg-pdf" th:if="${post.pdf}">PDF</span>
     </div>
     <div class="post-tags mg-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
       <a class="mg-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
     </div>
-    <div class="post-body mg-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+    <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+<div class="post-body mg-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
     <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
     <div class="mg-end" aria-hidden="true">■</div>
     <div class="mg-article-foot">
       <a th:href="@{/}">← 返回本期目录</a>
       <a th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:href="@{/(dir=${post.dirPath})}">同栏目文章 →</a>
     </div>
-  </article>
+  <th:block th:replace="~{fragments :: postDiscovery(${prevPost}, ${nextPost}, ${relatedPosts})}"></th:block>
+</article>
 </main>
 <footer class="mg-footer">
   <div>ROAMCATTERY QUARTERLY · 记录技术与生活</div>

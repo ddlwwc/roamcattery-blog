@@ -3,7 +3,7 @@ package com.roamcattery.blog.post;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.roamcattery.blog.config.JwtService;
-import com.roamcattery.blog.render.MarkdownRenderer;
+import com.roamcattery.blog.site.SiteUrlService;
 import com.roamcattery.blog.theme.ThemeService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -27,23 +27,26 @@ import org.springframework.web.server.ResponseStatusException;
 public class PostController {
 
     private final PostService postService;
-    private final MarkdownRenderer markdownRenderer;
     private final FileStorageService fileStorageService;
     private final JwtService jwtService;
     private final ThemeService themeService;
     private final TagService tagService;
+    private final SiteUrlService siteUrlService;
+    private final PostViewService postViewService;
     private final int pageSize;
 
-    public PostController(PostService postService, MarkdownRenderer markdownRenderer,
+    public PostController(PostService postService,
                           FileStorageService fileStorageService, JwtService jwtService,
                           ThemeService themeService, TagService tagService,
+                          SiteUrlService siteUrlService, PostViewService postViewService,
                           @Value("${blog.page-size:12}") int pageSize) {
         this.postService = postService;
-        this.markdownRenderer = markdownRenderer;
         this.fileStorageService = fileStorageService;
         this.jwtService = jwtService;
         this.themeService = themeService;
         this.tagService = tagService;
+        this.siteUrlService = siteUrlService;
+        this.postViewService = postViewService;
         this.pageSize = pageSize;
     }
 
@@ -67,6 +70,7 @@ public class PostController {
         model.addAttribute("dirTree", visibleTree);
         model.addAttribute("totalDirectories", fullTree.size());
         model.addAttribute("totalPublished", postService.countPublished());
+        model.addAttribute("canonicalUrl", siteUrlService.url("/"));
         return themeService.indexTemplate();
     }
 
@@ -76,9 +80,7 @@ public class PostController {
         if (post == null || post.isDraft()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        tagService.fillTags(List.of(post));
-        model.addAttribute("post", post);
-        model.addAttribute("html", markdownRenderer.render(post.getContentMd()));
+        postViewService.fillPublic(model, post);
         return themeService.postTemplate();
     }
 
@@ -99,12 +101,16 @@ public class PostController {
         }
         model.addAttribute("searchQuery", keyword);
         model.addAttribute("activeTagName", null);
+        model.addAttribute("metaRobots", "noindex,follow");
+        model.addAttribute("metaDescription", "搜索 Roamcattery 文章。");
         return themeService.listTemplate();
     }
 
     @GetMapping("/tags")
     public String tags(Model model) {
         model.addAttribute("tagCounts", tagService.publishedCounts());
+        model.addAttribute("canonicalUrl", siteUrlService.url("/tags"));
+        model.addAttribute("metaDescription", "按标签浏览 Roamcattery 的已发布文章。");
         return "tags";
     }
 
@@ -129,6 +135,8 @@ public class PostController {
         model.addAttribute("page", result);
         model.addAttribute("activeTagName", tag.getName());
         model.addAttribute("searchQuery", null);
+        model.addAttribute("canonicalUrl", siteUrlService.tagUrl(tag.getName()));
+        model.addAttribute("metaDescription", "标签「" + tag.getName() + "」下的已发布文章。");
         return themeService.listTemplate();
     }
 

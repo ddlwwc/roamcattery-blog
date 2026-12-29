@@ -6,6 +6,27 @@
     <title th:text="${title} + ' · Roamcattery'">Roamcattery</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/themes/{id}.css(id=${activeTheme != null ? activeTheme.id : 'classic'})}">
+    <link rel="canonical" th:if="${canonicalUrl != null}" th:href="${canonicalUrl}">
+    <meta name="description" th:content="${metaDescription}">
+    <meta name="robots" th:if="${metaRobots != null}" th:content="${metaRobots}">
+    <th:block th:if="${currentUrl == null or !currentUrl.startsWith('/admin')}">
+        <link rel="alternate" type="application/rss+xml" title="Roamcattery RSS" th:href="${siteUrl + '/rss.xml'}">
+        <link rel="alternate" type="application/atom+xml" title="Roamcattery Atom" th:href="${siteUrl + '/atom.xml'}">
+    </th:block>
+    <meta property="og:site_name" content="Roamcattery">
+    <th:block th:if="${ogType != null}">
+        <meta property="og:title" th:content="${ogTitle != null ? ogTitle : title}">
+        <meta property="og:description" th:content="${metaDescription}">
+        <meta property="og:url" th:if="${canonicalUrl != null}" th:content="${canonicalUrl}">
+        <meta property="og:type" th:content="${ogType}">
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" th:content="${ogTitle != null ? ogTitle : title}">
+        <meta name="twitter:description" th:content="${metaDescription}">
+    </th:block>
+    <meta property="article:published_time" th:if="${articlePublishedTime != null}" th:content="${articlePublishedTime}">
+    <meta property="article:modified_time" th:if="${articleModifiedTime != null}" th:content="${articleModifiedTime}">
+    <script type="application/ld+json" th:if="${jsonLd != null}" th:utext="${jsonLd}"></script>
+    <script th:src="@{/js/blog.js}" defer></script>
 </head>
 <body>
 <nav th:fragment="siteNav" class="site-nav" aria-label="主导航">
@@ -39,6 +60,65 @@
     <p class="pdf-open">
         <a th:href="@{/files/{id}(id=${post.id})}" target="_blank" rel="noopener">在新标签页打开 / 下载 PDF</a>
     </p>
+</div>
+
+<th:block th:fragment="toc(toc, placement)">
+    <th:block th:if="${toc != null and !toc.isEmpty()}">
+        <details class="post-toc post-toc-desktop" th:classappend="${placement == 'side' ? 'post-toc--side' : ''}"
+                 data-post-toc open>
+            <summary class="post-toc-title">
+                <span>本文目录</span>
+                <span class="post-toc-toggle" aria-hidden="true">展开 / 收起</span>
+            </summary>
+            <nav class="post-toc-nav" aria-label="文章目录">
+                <a th:each="item : ${toc}" th:href="${'#' + item.id}"
+                   th:classappend="${'toc-level-' + item.level}" th:text="${item.text}">标题</a>
+            </nav>
+        </details>
+        <details class="post-toc post-toc-mobile" th:classappend="${placement == 'side' ? 'post-toc--side' : ''}"
+                 data-post-toc>
+            <summary class="post-toc-title">
+                <span>本文目录</span>
+                <span class="post-toc-toggle" aria-hidden="true">展开 / 收起</span>
+            </summary>
+            <nav class="post-toc-nav" aria-label="文章目录">
+                <a th:each="item : ${toc}" th:href="${'#' + item.id}"
+                   th:classappend="${'toc-level-' + item.level}" th:text="${item.text}">标题</a>
+            </nav>
+        </details>
+    </th:block>
+</th:block>
+
+<div th:fragment="postDiscovery(prevPost, nextPost, relatedPosts)" class="post-discovery">
+    <nav class="post-nav" aria-label="上下篇" th:if="${prevPost != null or nextPost != null}">
+        <a th:if="${prevPost != null}" class="post-nav-link post-nav-prev"
+           th:href="@{/posts/{id}(id=${prevPost.id})}">
+            <span class="post-nav-label">← 上一篇</span>
+            <strong th:text="${prevPost.title}">上一篇文章</strong>
+        </a>
+        <span th:if="${prevPost == null}" class="post-nav-spacer" aria-hidden="true"></span>
+        <a th:if="${nextPost != null}" class="post-nav-link post-nav-next"
+           th:href="@{/posts/{id}(id=${nextPost.id})}">
+            <span class="post-nav-label">下一篇 →</span>
+            <strong th:text="${nextPost.title}">下一篇文章</strong>
+        </a>
+    </nav>
+    <section class="related-posts" th:if="${relatedPosts != null and !relatedPosts.isEmpty()}"
+             aria-labelledby="related-posts-title">
+        <h2 id="related-posts-title" class="related-posts-title">相关文章</h2>
+        <div class="related-posts-grid">
+            <div class="related-post-card" th:each="item : ${relatedPosts}">
+                <h3><a th:href="@{/posts/{id}(id=${item.id})}" th:text="${item.title}">相关文章</a></h3>
+                <p th:if="${item.summary != null and !item.summary.isBlank()}" th:text="${item.summary}">摘要</p>
+                <div class="related-post-meta">
+                    <time th:text="${item.publishedDate}">2026-12-28</time>
+                    <span th:if="${item.pdf}">PDF</span>
+                    <a th:each="tag : ${item.tags}" th:href="@{/tags/{name}(name=${tag.name})}"
+                       th:text="${'#' + tag.name}">#标签</a>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 </body>
 </html>
