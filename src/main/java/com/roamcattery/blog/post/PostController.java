@@ -98,10 +98,13 @@ public class PostController {
         return "tags";
     }
 
-    @GetMapping("/tags/{name}")
+    @GetMapping("/tags/{*name}")
     public String tagPage(@PathVariable String name,
                           @RequestParam(defaultValue = "1") long page,
                           Model model) {
+        if (name.startsWith("/")) {
+            name = name.substring(1);
+        }
         Tag tag;
         try {
             tag = tagService.findByName(name);

@@ -18,14 +18,17 @@ import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -338,6 +341,8 @@ class BlogHttpTest {
     void tagsCanBeEditedManagedBatchedAndValidated() throws Exception {
         long p1 = insertPost("标签文章一", "# 正文", "摘要", "", false, null, 1);
         long p2 = insertPost("标签文章二", "# 正文", "摘要", "", false, null, 2);
+        mockMvc.perform(get("/admin/tags")).andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("/admin/login")));
         Cookie admin = loginAdmin();
 
         String editPage = page("/admin/posts/" + p1 + "/edit", admin);
@@ -352,6 +357,10 @@ class BlogHttpTest {
         assertTrue(detail.contains(tagPath("后端")));
         assertTrue(page("/tags").contains("Java"));
         assertTrue(page("/tags").contains("后端"));
+        Matcher tagCountMatcher = Pattern.compile("(?s)<span>Java</span>\\s*<span class=\"count\">(\\d+)</span>")
+                .matcher(page("/tags"));
+        assertTrue(tagCountMatcher.find());
+        assertEquals("2", tagCountMatcher.group(1));
         String javaTagPage = tagPage("Java");
         assertTrue(javaTagPage.contains("标签文章一"));
         assertTrue(javaTagPage.contains("标签文章二"));
@@ -388,6 +397,15 @@ class BlogHttpTest {
         assertTrue(batchPage.contains("标签文章二"));
         batchTag(admin, List.of(p1, p2), "批量标签", "remove", "/admin");
         mockMvc.perform(get("/tags/{name}", "批量标签")).andExpect(status().isNotFound());
+
+        MockHttpSession batchErrorSession = new MockHttpSession();
+        mockMvc.perform(post("/admin/posts/tags/batch").cookie(admin).session(batchErrorSession)
+                        .param("postIds", String.valueOf(p1)).param("tagNames", "   ")
+                        .param("operation", "add"))
+                .andExpect(status().is3xxRedirection());
+        String batchErrorPage = mockMvc.perform(get("/admin").cookie(admin).session(batchErrorSession))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(batchErrorPage.contains("请输入标签名"));
 
         mockMvc.perform(post("/admin/tags/" + javaTagId + "/delete").cookie(admin))
                 .andExpect(status().is3xxRedirection());
@@ -496,13 +514,22 @@ class BlogHttpTest {
         String searchPage1 = searchPage("分页搜索");
         assertEquals(12, occurrences(searchPage1, "discovery-card"));
         assertTrue(searchPage1.contains("下一页"));
+        assertTrue(searchPage1.contains("page=2"));
+        assertTrue(searchPage1.contains("q="));
         String searchPage2 = searchPage("分页搜索", 2);
         assertEquals(1, occurrences(searchPage2, "discovery-card"));
+        String adminSearchPage1 = adminSearchPage("分页搜索", 1, admin);
+        assertEquals(12, occurrences(adminSearchPage1, "name=\"postIds\""));
+        assertTrue(adminSearchPage1.contains("page=2"));
+        String adminSearchPage2 = adminSearchPage("分页搜索", 2, admin);
+        assertEquals(1, occurrences(adminSearchPage2, "name=\"postIds\""));
     }
 
     @Test
     void directoriesCrudRenameCascadeDeleteRulesAndPublicVisibility() throws Exception {
         long p1 = insertPost("目录文章一", "# 正文", "摘要", "Alpha/Beta", false, null, 1);
+        mockMvc.perform(get("/admin/directories")).andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("/admin/login")));
         Cookie admin = loginAdmin();
 
         String tree = page("/admin/directories", admin);
@@ -706,5 +733,167 @@ class BlogHttpTest {
         String dirs = page("/admin/directories", admin);
         assertTrue(dirs.contains("Java"));
         assertTrue(page("/admin/directories?dir=Java", admin).contains("New Note"));
+    }
+
+    private String adminSearchPage(String q, int page, Cookie admin) throws Exception {
+        return mockMvc.perform(get("/admin").cookie(admin).param("q", q)
+                        .param("page", String.valueOf(page)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private String runSyncToCompletion(Cookie admin) throws Exception {
+        MvcResult start = mockMvc.perform(post("/admin/sync").cookie(admin))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        String location = start.getResponse().getRedirectedUrl();
+        Matcher matcher = Pattern.compile("task=([0-9a-f]+)").matcher(location == null ? "" : location);
+        assertTrue(matcher.find(), "task id in redirect: " + location);
+        String taskId = matcher.group(1);
+        String statusJson = "";
+        for (int i = 0; i < 200; i++) {
+            statusJson = page("/admin/sync/tasks/" + taskId, admin);
+            if (statusJson.contains("\"running\":false")) {
+                break;
+            }
+            Thread.sleep(100);
+        }
+        assertTrue(statusJson.contains("\"running\":false"), "sync should finish: " + statusJson);
+        return statusJson;
+    }
+
+    @Test
+    void emptyStateAndNoDirectoryTreeRenderAcrossAllThemes() throws Exception {
+        Cookie admin = loginAdmin();
+        assertTrue(page("/tags").contains("还没有任何标签"));
+        assertTrue(searchPage("").contains("请输入关键词开始搜索"));
+        assertTrue(searchPage("不存在的关键词").contains("没有找到相关文章"));
+        for (String theme : THEMES) {
+            setTheme(admin, theme);
+            String home = page("/");
+            assertTrue(home.contains("/css/themes/" + theme + ".css"), theme);
+            assertTrue(home.contains("theme-" + theme), theme);
+            assertTrue(home.contains("masonry"), theme);
+            assertTrue(home.contains("还没有文章"), "empty state for " + theme);
+            assertFalse(home.contains("class=\"pagination\""), "no pagination for " + theme);
+            assertTrue(page("/?dir=Missing/Dir").contains("该目录下还没有文章"), "dir empty for " + theme);
+        }
+        insertPost("唯一文章", "# 正文", "摘要", "Solo", false, null, 1);
+        assertTrue(page("/?page=2").contains("还没有文章"));
+        assertTrue(page("/?dir=Solo").contains("唯一文章"));
+        assertFalse(page("/?dir=Solo").contains("class=\"pagination\""));
+    }
+
+    @Test
+    void tagNamesWithSpecialCharactersProduceAccessibleLinks() throws Exception {
+        long post = insertPost("特殊标签文章", "# 正文", "摘要", "", false, null, 1);
+        Cookie admin = loginAdmin();
+        savePost(admin, post, "特殊标签文章", "# 正文", "摘要",
+                "C++, 后端  开发, R&D, 100%, #热点, 团队/项目, x+y", "", "2026-12-29T10:00");
+
+        String detail = page("/posts/" + post);
+        assertTrue(detail.contains(">后端 开发</a>"), "inner whitespace should be collapsed");
+        assertFalse(detail.contains("后端  开发"));
+        Set<String> hrefs = new LinkedHashSet<>();
+        Matcher matcher = Pattern.compile("href=\"(/tags/[^\"]+)\"").matcher(detail);
+        while (matcher.find()) {
+            hrefs.add(matcher.group(1).replace("&amp;", "&"));
+        }
+        assertEquals(7, hrefs.size(), "all tag links: " + hrefs);
+        for (String href : hrefs) {
+            mockMvc.perform(get(URI.create(href)))
+                    .andExpect(status().isOk())
+                    .andExpect(result -> assertTrue(
+                            result.getResponse().getContentAsString().contains("特殊标签文章"), href));
+        }
+        assertTrue(page("/tags").contains("团队/项目"));
+    }
+
+    @Test
+    void publicTagPagePaginatesTwelvePerPageAndTagsAreSortedByName() throws Exception {
+        Cookie admin = loginAdmin();
+        for (int i = 1; i <= 13; i++) {
+            String title = String.format("标签分页%02d", i);
+            long id = insertPost(title, "# 内容" + i, "摘要", "", false, null, i);
+            savePost(admin, id, title, "# 内容" + i, "摘要", "分页标签", "", "2026-12-29T10:00");
+        }
+        long draft = insertPost("标签分页草稿", "# 内容", "摘要", "", false, null, 20);
+        savePost(admin, draft, "标签分页草稿", "# 内容", "摘要", "分页标签", "", "2026-12-29T10:00");
+        jdbc.update("UPDATE post SET draft = 1 WHERE id = ?", draft);
+        long sortingPost = insertPost("标签排序文章", "# 内容", "摘要", "", false, null, 30);
+        savePost(admin, sortingPost, "标签排序文章", "# 内容", "摘要", "zeta, Alpha", "", "2026-12-29T10:00");
+
+        String tagsPage = page("/tags");
+        int alphaIndex = tagsPage.indexOf(">Alpha<");
+        int zetaIndex = tagsPage.indexOf(">zeta<");
+        assertTrue(alphaIndex > 0 && zetaIndex > 0);
+        assertTrue(alphaIndex < zetaIndex, "/tags should be ordered by name");
+
+        String tagPage1 = tagPage("分页标签");
+        assertEquals(12, occurrences(tagPage1, "discovery-card"));
+        assertTrue(tagPage1.contains("下一页"));
+        assertTrue(tagPage1.contains("page=2"));
+        assertFalse(tagPage1.contains("标签分页草稿"));
+        String tagPage2 = mockMvc.perform(get("/tags/{name}", "分页标签").param("page", "2"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(1, occurrences(tagPage2, "discovery-card"));
+        assertTrue(tagPage2.contains("标签分页01"));
+        assertFalse(tagPage2.contains("标签分页草稿"));
+    }
+
+    @Test
+    void giteeSyncKeepsDraftAndPdfUntouchedAndBackfillsNestedDirectories() throws Exception {
+        String existingContent = "# Draft Updated\n\nUpdated draft body";
+        String newContent = "# Deep Note\n\nNested sync content";
+        GITEE_RESPONSES.put("/user", "{\"login\":\"tester\"}");
+        GITEE_RESPONSES.put("/repos/ddlwwc/kb/git/trees/master",
+                "{\"tree\":[{\"path\":\"Deep/Level/Note.md\",\"type\":\"blob\"},"
+                        + "{\"path\":\"Drafts/Old.md\",\"type\":\"blob\"}]}");
+        GITEE_RESPONSES.put("/repos/ddlwwc/kb/contents/Deep/Level/Note.md",
+                "{\"encoding\":\"base64\",\"content\":\""
+                        + Base64.getEncoder().encodeToString(newContent.getBytes(StandardCharsets.UTF_8)) + "\"}");
+        GITEE_RESPONSES.put("/repos/ddlwwc/kb/contents/Drafts/Old.md",
+                "{\"encoding\":\"base64\",\"content\":\""
+                        + Base64.getEncoder().encodeToString(existingContent.getBytes(StandardCharsets.UTF_8)) + "\"}");
+
+        long draftId = insertPost("旧草稿", "旧正文", "旧摘要", "Mine/Kept", false,
+                "ddlwwc/kb/Drafts/Old.md", 1);
+        Cookie admin = loginAdmin();
+        savePost(admin, draftId, "旧草稿", "旧正文", "旧摘要", "草稿标签", "Mine/Kept", "2026-12-29T10:00");
+        jdbc.update("UPDATE post SET draft = 1 WHERE id = ?", draftId);
+        long pdfId = insertPdfPost("PDF 不受同步影响", "Docs");
+
+        mockMvc.perform(post("/admin/sync/config").cookie(admin)
+                        .param("repo", "ddlwwc/kb").param("branch", "master").param("path", "")
+                        .param("clientId", "").param("clientSecret", ""))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(post("/admin/gitee/token").cookie(admin).param("token", "stub-token"))
+                .andExpect(status().is3xxRedirection());
+        String statusJson = runSyncToCompletion(admin);
+        assertTrue(statusJson.contains("\"failed\":0"), "sync should not fail: " + statusJson);
+
+        mockMvc.perform(get("/posts/" + draftId)).andExpect(status().isNotFound());
+        String draftEdit = page("/admin/posts/" + draftId + "/edit", admin);
+        assertTrue(draftEdit.contains("Draft Updated"));
+        assertTrue(draftEdit.contains("Updated draft body"));
+        assertTrue(draftEdit.contains("checked=\"checked\""), "draft state should be preserved");
+        assertTrue(draftEdit.contains("value=\"Mine/Kept\""), "manual directory should be preserved");
+        assertTrue(draftEdit.contains("草稿标签"), "manual tags should be preserved");
+        assertTrue(page("/admin/directories?dir=Mine/Kept", admin).contains("Draft Updated"));
+
+        assertTrue(page("/admin/posts/" + pdfId + "/edit", admin).contains("PDF"));
+        mockMvc.perform(get("/files/" + pdfId)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", containsString("application/pdf")));
+        assertTrue(page("/posts/" + pdfId).contains("pdf-viewer"));
+        assertTrue(page("/admin/directories?dir=Docs", admin).contains("PDF 不受同步影响"));
+
+        String newSearch = searchPage("Nested sync content");
+        assertTrue(newSearch.contains("Deep Note"));
+        Matcher idMatcher = Pattern.compile("href=\"/posts/(\\d+)\"").matcher(newSearch);
+        assertTrue(idMatcher.find());
+        long newId = Long.parseLong(idMatcher.group(1));
+        assertFalse(page("/posts/" + newId).contains("post-tags"), "new synced post should have no tags");
+        String dirs = page("/admin/directories", admin);
+        assertTrue(dirs.contains("Deep"));
+        assertTrue(dirs.contains("Deep/Level"));
+        assertTrue(page("/admin/directories?dir=Deep/Level", admin).contains("Deep Note"));
     }
 }
