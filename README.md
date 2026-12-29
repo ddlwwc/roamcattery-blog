@@ -157,7 +157,27 @@ Gitee 同步支持两种登录方式（任选其一）：
 
 数据库连接串在 `src/main/resources/application.yml` 的 `spring.datasource.url` 中，默认库名 `roamcattery_blog`。
 
-## Docker 镜像与 Gitee Go 部署
+## Docker 镜像与 CI/CD 部署
+
+仓库同时支持 GitHub Actions 与 Gitee Go 两条流水线，均为手动触发，最终都通过 Docker Compose 部署到同一台 ECS。
+
+### GitHub Actions
+
+工作流配置在 `.github/workflows/deploy-ecs.yml`（GitHub 仓库 Actions 页面选择 **Deploy to Aliyun ECS** 后点击 **Run workflow** 触发）：
+
+1. **构建镜像**：JDK 25 + Maven 执行 `mvn -B clean package -DskipTests`，再执行 `mvn -B jib:buildTar -DskipTests`，并把 `target/jib-image.tar` 压缩为 `jib-image.tar.gz`。
+2. **主机部署**：通过 SSH 把镜像包上传到 ECS 的 `/opt/roamcattery-blog/.incoming/jib-image.tar.gz`，再执行 `.github/scripts/deploy-ecs.sh` 完成解压、`docker load`、重建容器、健康检查、镜像版本校验和 Nginx 刷新。
+
+首次使用需在 GitHub 仓库 **Settings → Secrets and variables → Actions** 配置以下 Repository secrets：
+
+| Secret | 说明 |
+| --- | --- |
+| `ECS_HOST` | ECS 公网 IP（当前为 `8.140.245.218`） |
+| `ECS_PORT` | SSH 端口，可留空，默认 `22` |
+| `ECS_USER` | SSH 用户（`root`） |
+| `ECS_SSH_PRIVATE_KEY` | SSH 私钥（对应 ECS `~/.ssh/authorized_keys` 中的公钥） |
+
+### Gitee Go
 
 流水线配置在 `.workflow/docker-deploy.yml`（Gitee Go 页面手动点击「运行」触发）：
 
