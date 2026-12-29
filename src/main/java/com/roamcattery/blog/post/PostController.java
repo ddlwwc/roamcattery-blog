@@ -7,6 +7,7 @@ import com.roamcattery.blog.render.MarkdownRenderer;
 import com.roamcattery.blog.theme.ThemeService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -53,9 +54,18 @@ public class PostController {
         String currentDir = normalizeDir(dir);
         IPage<Post> result = postService.pagePublished(Math.max(1, page), pageSize, currentDir);
         tagService.fillTags(result.getRecords());
+        List<DirNode> fullTree = DirTree.flatten(postService.publishedDirCounts());
+        List<DirNode> visibleTree = new ArrayList<>();
+        for (DirNode node : fullTree) {
+            if (node.getDepth() == 0 || currentDir.equals(node.getPath())
+                    || currentDir.startsWith(node.getPath() + "/")) {
+                visibleTree.add(node);
+            }
+        }
         model.addAttribute("page", result);
         model.addAttribute("currentDir", currentDir);
-        model.addAttribute("dirTree", DirTree.flatten(postService.publishedDirCounts()));
+        model.addAttribute("dirTree", visibleTree);
+        model.addAttribute("totalDirectories", fullTree.size());
         model.addAttribute("totalPublished", postService.countPublished());
         return themeService.indexTemplate();
     }

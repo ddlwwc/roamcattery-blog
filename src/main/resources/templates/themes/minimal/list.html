@@ -1,9 +1,87 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-minimal" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-minimal-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-minimal" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'minimal'}">
+<header class="mi-header">
+    <div class="mi-header-inner">
+        <a class="mi-brand" th:href="@{/}">ROAMCATTERY <sup aria-hidden="true">®</sup></a>
+        <nav aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="mi-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索" aria-label="搜索文章" th:value="${searchQuery != null ? searchQuery : ''}">
+            <button type="submit" aria-label="提交搜索">搜索</button>
+        </form>
+    </div>
+</header>
+
+<main class="mi-wrap" data-layout="minimal">
+    <section class="mi-discovery-head">
+        <p class="mi-eyebrow" th:text="${activeTagName != null ? 'TAG — INDEX' : 'SEARCH — INDEX'}">SEARCH — INDEX</p>
+        <h1 th:if="${activeTagName != null}" th:text="'标签：' + ${activeTagName}">标签：Java</h1>
+        <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="'搜索：' + ${searchQuery}">搜索：Java</h1>
+        <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
+        <p class="mi-sub" th:if="${activeTagName != null}">该标签下的全部已发布文章。</p>
+        <p class="mi-sub" th:if="${activeTagName == null}">按标题、摘要、正文或标签检索。</p>
+        <form class="mi-search-page" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索标题、摘要、正文或标签" aria-label="搜索文章" th:value="${searchQuery != null ? searchQuery : ''}">
+            <button type="submit" aria-label="提交搜索">搜索</button>
+        </form>
+        <p class="mi-back-link"><a th:href="@{/tags}">浏览全部标签 →</a></p>
+    </section>
+
+    <div class="mi-empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">
+        <p class="mi-empty-mark" aria-hidden="true">⌕</p>
+        <p>请输入关键词开始搜索</p>
+    </div>
+    <div class="mi-empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">
+        <p class="mi-empty-mark" aria-hidden="true">∅</p>
+        <p>没有找到相关文章</p>
+    </div>
+
+    <section class="mi-list" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
+        <article class="result-card mi-row" th:each="post, iter : ${page.records}">
+            <span class="mi-num" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
+            <div class="mi-body">
+                <div class="mi-top">
+                    <span class="mi-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                    <time th:text="${post.publishedDate}">2026-01-01</time>
+                    <span class="mi-pdf" th:if="${post.pdf}">PDF</span>
+                    <span class="mi-read" th:text="${post.readingMinutes} + ' MIN READ'">8 MIN READ</span>
+                </div>
+                <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+                <div class="post-tags mi-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                    <a class="mi-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+                </div>
+            </div>
+            <span class="mi-arrow" aria-hidden="true">→</span>
+        </article>
+    </section>
+
+    <nav class="mi-pagination" th:if="${page.pages > 1}" aria-label="分页">
+        <th:block th:if="${searchQuery != null}">
+            <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" aria-label="上一页">← 上一页</a>
+            <span class="mi-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+            <span class="mi-page"><b th:text="${#numbers.formatInteger(page.current, 2)}">01</b> / <span th:text="${page.pages}">1</span></span>
+            <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" aria-label="下一页">下一页 →</a>
+            <span class="mi-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+        <th:block th:if="${searchQuery == null}">
+            <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" aria-label="上一页">← 上一页</a>
+            <span class="mi-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+            <span class="mi-page"><b th:text="${#numbers.formatInteger(page.current, 2)}">01</b> / <span th:text="${page.pages}">1</span></span>
+            <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" aria-label="下一页">下一页 →</a>
+            <span class="mi-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+    </nav>
+</main>
+
+<footer class="mi-footer">
+    <span>© 2026 ROAMCATTERY</span>
+    <span>记录技术与生活</span>
+</footer>
 </body>
 </html>

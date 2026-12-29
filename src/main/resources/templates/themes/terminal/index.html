@@ -1,41 +1,114 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('首页')}"></head>
-<body class="public-page theme-terminal" th:attr="data-theme=${activeTheme.id}">
-<header class="t-terminal-bar">
-    <span class="t-terminal-prompt">guest@roamcattery:~$</span>
-    <a class="brand" th:href="@{/}">./home</a>
-    <th:block th:replace="~{fragments :: siteNav}"></th:block>
-</header>
-<main class="t-terminal-main">
-    <div class="t-terminal-banner">
-        <h1>~/roamcattery $ ls -la</h1>
-        <p>关于技术、生活与猫的一些笔记。</p>
-    </div>
-    <th:block th:replace="~{fragments :: dirChips(${dirTree}, ${currentDir})}"></th:block>
-        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
-            当前目录：<code th:text="${currentDir}">posts</code>
-        </div>
-        <div class="empty" th:if="${page.records.isEmpty()}">
-            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
-        </div>
-    <div class="masonry t-terminal-masonry">
-        <article class="t-terminal-entry" th:each="post : ${page.records}">
-            <div class="t-terminal-line">
-                <span class="t-terminal-sigil">drwxr--</span>
-                <time th:text="${post.publishedDate}">2026-01-01</time>
-                <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
-                <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+<body class="public-page theme-terminal" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'terminal'}">
+<div class="tm-window">
+    <header class="tm-titlebar">
+        <div class="tm-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <a class="tm-brand" th:href="@{/}">Roamcattery</a>
+        <nav class="tm-tabs" aria-label="页面标签">
+            <a class="active" th:href="@{/}" aria-current="page">~/roamcattery/index.md</a>
+            <a th:href="@{/tags}">tags</a>
+            <a th:href="@{/admin}">admin</a>
+        </nav>
+        <div class="tm-title-cmd">zsh — 80×24</div>
+    </header>
+    <div class="tm-body">
+        <aside class="tm-side" aria-label="目录树">
+            <div class="tm-side-head">EXPLORER</div>
+            <div class="tm-repo">▾ ROAMCATTERY</div>
+            <ul class="tm-tree">
+                <li th:classappend="${currentDir == null or currentDir.isEmpty()} ? 'active'">
+                    <a th:href="@{/}"><span class="tm-folder">index.md</span></a>
+                </li>
+                <li th:each="node : ${dirTree}" th:classappend="${currentDir == node.path} ? 'active'"
+                    th:style="'--depth:' + ${node.depth}">
+                    <a th:href="@{/(dir=${node.path})}" th:title="${node.path}">
+                        <span class="tm-folder">▸ <span th:text="${node.name}">目录</span></span>
+                        <small th:text="${node.totalCount}">0</small>
+                    </a>
+                </li>
+                <li class="tm-tree-empty" th:if="${dirTree == null or dirTree.isEmpty()}"><span>暂无目录</span></li>
+            </ul>
+            <div class="tm-side-foot"><span class="tm-green" aria-hidden="true">●</span> <span th:text="${totalPublished}">0</span> files · main</div>
+        </aside>
+        <main class="tm-main" data-layout="terminal">
+            <div class="tm-topbar">
+                <span class="tm-path">~/roamcattery <b>/</b> posts<span th:if="${currentDir != null and !currentDir.isEmpty()}">/<span th:text="${currentDir}">Java</span></span></span>
+                <nav class="tm-topnav" aria-label="主导航">
+                    <a th:href="@{/}">首页</a>
+                    <a th:href="@{/tags}">标签</a>
+                    <a th:href="@{/admin}">管理</a>
+                </nav>
+                <form class="tm-cmdsearch" method="get" th:action="@{/search}" role="search">
+                    <span class="tm-cmd-prompt" aria-hidden="true">$</span>
+                    <input type="search" name="q" placeholder="grep -r '关键词' ." aria-label="搜索文章">
+                    <button type="submit" class="tm-cmd-submit">搜索 <span aria-hidden="true">↵</span></button>
+                </form>
             </div>
-            <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-            <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-        </article>
+
+            <section class="tm-hero">
+                <p class="tm-prompt">guest@roamcattery <b>~</b> $ cat README.md</p>
+                <h1><span class="tm-hash"># </span>随想与记录<span class="tm-cursor" aria-hidden="true"></span></h1>
+                <p>关于技术、生活与猫的一些笔记。用命令行的方式，整理我的数字花园。</p>
+                <div class="tm-sys">
+                    <span>OS: Java 25</span>
+                    <span>Shell: Spring Boot</span>
+                    <span>Files: <b th:text="${totalPublished}">0</b></span>
+                    <span>Dirs: <b th:text="${totalDirectories != null ? totalDirectories : (dirTree != null ? dirTree.size() : 0)}">0</b></span>
+                    <span th:if="${currentDir != null and !currentDir.isEmpty()}">CWD: <b th:text="${currentDir}">Java</b></span>
+                </div>
+            </section>
+
+            <nav class="tm-filter" aria-label="目录筛选">
+                <span class="tm-prompt">$ ls --dir</span>
+                <a th:href="@{/(dir='')}" th:classappend="${currentDir == null or currentDir.isEmpty()} ? 'active'">--all</a>
+                <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}"
+                   th:classappend="${currentDir == node.path} ? 'active'">
+                    <span th:text="${node.path}">Java/并发</span><span class="tm-count" th:text="${node.totalCount}">0</span>
+                </a>
+                <span class="tm-filter-empty" th:if="${dirTree == null or dirTree.isEmpty()}">暂无目录</span>
+            </nav>
+
+            <div class="tm-empty" th:if="${page.records.isEmpty()}">
+                <p class="tm-prompt">$ ls</p>
+                <p th:text="${currentDir == null or currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</p>
+            </div>
+
+            <div class="tm-list-head" th:if="${!page.records.isEmpty()}" aria-hidden="true">
+                <span>PERMS</span><span>SIZE</span><span>MODIFIED</span><span>FILE / TITLE</span><span>DIR</span><span>TAGS</span>
+            </div>
+            <div class="tm-list masonry t-terminal-masonry" th:classappend="${page.records.isEmpty()} ? 'is-empty'" role="list" aria-label="文章文件列表">
+                <article class="tm-row result-card" th:each="post : ${page.records}" role="listitem">
+                    <span class="tm-perm" aria-hidden="true">-rw-r--r--</span>
+                    <span class="tm-size" aria-hidden="true">1K</span>
+                    <time class="tm-date" th:text="${post.publishedDate}">2026-12-28</time>
+                    <div class="tm-file">
+                        <i class="tm-ext md" th:classappend="${post.pdf} ? 'pdf' : 'md'" th:text="${post.pdf} ? 'pdf' : 'md'">md</i><a class="tm-title" th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a><span class="tm-pdf-flag" th:if="${post.pdf}">PDF</span>
+                    </div>
+                    <span class="tm-dir" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                    <div class="post-tags tm-rowtags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                        <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${'#' + tag.name}">#标签</a>
+                    </div>
+                    <p class="tm-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+                </article>
+            </div>
+
+            <div class="tm-pagination" th:if="${page.pages > 1}">
+                <span class="tm-prompt">$ page</span>
+                <a th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}" aria-label="上一页">← prev</a>
+                <span class="tm-page-off" th:if="${page.current <= 1}" aria-disabled="true">← prev</span>
+                <span class="tm-page">[<b th:text="${page.current}">1</b>/<span th:text="${page.pages}">1</span>]</span>
+                <a th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}" aria-label="下一页">next →</a>
+                <span class="tm-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">next →</span>
+                <span class="tm-cursor" aria-hidden="true"></span>
+            </div>
+        </main>
     </div>
-    <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
-</main>
-<footer class="site-footer">
-    <div class="container">guest@roamcattery:~$ echo "© 2026 Roamcattery · 记录技术与生活"</div>
-</footer>
+    <footer class="tm-statusbar">
+        <span>main*</span><span>UTF-8</span><span>Markdown</span>
+        <span class="tm-right">Ln 1, Col 1 · Roamcattery © 2026</span>
+    </footer>
+</div>
 </body>
 </html>

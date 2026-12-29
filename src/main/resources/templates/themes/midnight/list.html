@@ -1,9 +1,82 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-midnight" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-midnight-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-midnight" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'midnight'}">
+<div class="mn-orb mn-orb-a" aria-hidden="true"></div>
+<div class="mn-orb mn-orb-b" aria-hidden="true"></div>
+
+<header class="mn-nav-wrap">
+    <div class="mn-nav">
+        <a class="mn-brand" th:href="@{/}"><span class="mn-mark" aria-hidden="true">R</span>Roamcattery</a>
+        <nav aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="mn-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索文章…" aria-label="搜索文章" th:value="${searchQuery != null ? searchQuery : ''}">
+            <button type="submit">搜索</button>
+        </form>
+    </div>
+</header>
+
+<main class="mn-wrap" data-layout="midnight">
+    <section class="mn-hero mn-hero-compact">
+        <span class="mn-badge" th:text="${activeTagName != null ? '✦ TAG ARCHIVE' : '✦ SEARCH'}">✦ SEARCH</span>
+        <h1 th:if="${activeTagName != null}" th:text="'标签：' + ${activeTagName}">标签：Java</h1>
+        <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="'搜索：' + ${searchQuery}">搜索：Java</h1>
+        <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
+        <p th:if="${activeTagName != null}">该标签下的全部已发布文章。</p>
+        <p th:if="${activeTagName == null}">输入关键词，搜索标题、摘要、正文或标签。</p>
+        <form class="mn-search-page" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索标题、摘要、正文或标签" aria-label="搜索文章" th:value="${searchQuery != null ? searchQuery : ''}">
+            <button type="submit">搜索</button>
+        </form>
+    </section>
+
+    <div class="mn-empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">
+        <p class="mn-empty-mark" aria-hidden="true">⌕</p>
+        <p>请输入关键词开始搜索</p>
+    </div>
+    <div class="mn-empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">
+        <p class="mn-empty-mark" aria-hidden="true">∅</p>
+        <p>没有找到相关文章</p>
+    </div>
+
+    <section class="mn-bento" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
+        <article class="result-card mn-card" th:each="post, iter : ${page.records}"
+                 th:classappend="${(iter.index % 6 == 0 or iter.index % 6 == 3) ? ' mn-wide' : ((iter.index % 6 == 1 or iter.index % 6 == 5) ? ' mn-tall' : '')}">
+            <div class="mn-card-top">
+                <span class="mn-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                <span class="mn-pdf" th:if="${post.pdf}">PDF</span>
+                <time th:text="${post.publishedDate}">2026-01-01</time>
+            </div>
+            <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+            <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+            <div class="post-tags mn-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                <a class="mn-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+            </div>
+        </article>
+    </section>
+
+    <nav class="mn-pagination" th:if="${page.pages > 1}" aria-label="分页">
+        <th:block th:if="${searchQuery != null}">
+            <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" aria-label="上一页">← 上一页</a>
+            <span class="mn-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+            <span class="mn-page-num"><b th:text="${#numbers.formatInteger(page.current, 2)}">01</b> / <span th:text="${page.pages}">1</span></span>
+            <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" aria-label="下一页">下一页 →</a>
+            <span class="mn-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+        <th:block th:if="${searchQuery == null}">
+            <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" aria-label="上一页">← 上一页</a>
+            <span class="mn-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+            <span class="mn-page-num"><b th:text="${#numbers.formatInteger(page.current, 2)}">01</b> / <span th:text="${page.pages}">1</span></span>
+            <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" aria-label="下一页">下一页 →</a>
+            <span class="mn-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+    </nav>
+</main>
+
+<footer class="mn-footer">© 2026 Roamcattery · Crafted with CSS &amp; care.</footer>
 </body>
 </html>

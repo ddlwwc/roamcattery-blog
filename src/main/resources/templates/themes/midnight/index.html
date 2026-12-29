@@ -1,40 +1,80 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('首页')}"></head>
-<body class="public-page theme-midnight" th:attr="data-theme=${activeTheme.id}">
-<header class="t-midnight-header">
-    <div class="t-midnight-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+<body class="public-page theme-midnight" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'midnight'}">
+<div class="mn-orb mn-orb-a" aria-hidden="true"></div>
+<div class="mn-orb mn-orb-b" aria-hidden="true"></div>
+
+<header class="mn-nav-wrap">
+    <div class="mn-nav">
+        <a class="mn-brand" th:href="@{/}"><span class="mn-mark" aria-hidden="true">R</span>Roamcattery</a>
+        <nav aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="mn-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索文章…" aria-label="搜索文章">
+            <button type="submit">搜索</button>
+        </form>
     </div>
 </header>
-<main class="t-midnight-main">
-    <section class="t-midnight-hero">
-        <p class="t-midnight-kicker">NIGHT NOTES</p>
-        <h1>随想与记录</h1>
-        <p>关于技术、生活与猫的一些笔记。</p>
+
+<main class="mn-wrap" data-layout="midnight">
+    <section class="mn-hero">
+        <span class="mn-badge">✦ Personal Knowledge Base</span>
+        <h1>把思考，<span>留在此刻。</span></h1>
+        <p>一个安静的个人博客，记录 Java、系统设计与生活里那些值得留下的瞬间。</p>
+        <div class="mn-hero-actions">
+            <a class="mn-btn" href="#posts">浏览文章</a>
+            <a class="mn-btn ghost" th:href="@{/tags}">全部标签 →</a>
+        </div>
+        <div class="mn-metrics">
+            <span><b th:text="${totalPublished}">0</b> 篇文章</span>
+            <span><b th:text="${totalDirectories != null ? totalDirectories : (dirTree != null ? #lists.size(dirTree) : 0)}">0</b> 个目录</span>
+        </div>
     </section>
-    <th:block th:replace="~{fragments :: dirChips(${dirTree}, ${currentDir})}"></th:block>
-        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
-            当前目录：<code th:text="${currentDir}">posts</code>
+
+    <nav class="mn-filter" aria-label="按目录筛选">
+        <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">全部 <span class="mn-count" th:text="${totalPublished}">0</span></a>
+        <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path} ? 'active'">
+            <span th:text="${node.name}">目录</span><span class="mn-count" th:text="${node.totalCount}">0</span>
+        </a>
+        <span class="mn-dir-empty" th:if="${dirTree == null or dirTree.isEmpty()}">暂无目录</span>
+    </nav>
+
+    <div id="posts" class="mn-posts">
+        <div class="mn-empty" th:if="${page.records.isEmpty()}">
+            <p class="mn-empty-mark" aria-hidden="true">∅</p>
+            <p th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</p>
         </div>
-        <div class="empty" th:if="${page.records.isEmpty()}">
-            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
-        </div>
-    <div class="masonry t-midnight-masonry">
-        <article class="t-midnight-item" th:each="post : ${page.records}">
-            <div class="t-midnight-item-top">
-                <time th:text="${post.publishedDate}">2026-01-01</time>
-                <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
-            </div>
-            <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
-            <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-            <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-        </article>
+
+        <section class="mn-bento" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
+            <article class="result-card mn-card" th:each="post, iter : ${page.records}"
+                     th:classappend="${(iter.index % 6 == 0 or iter.index % 6 == 3) ? ' mn-wide' : ((iter.index % 6 == 1 or iter.index % 6 == 5) ? ' mn-tall' : '')}">
+                <div class="mn-card-top">
+                    <span class="mn-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                    <span class="mn-pdf" th:if="${post.pdf}">PDF</span>
+                    <time th:text="${post.publishedDate}">2026-01-01</time>
+                </div>
+                <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+                <div class="post-tags mn-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                    <a class="mn-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+                </div>
+            </article>
+        </section>
     </div>
-    <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
+
+    <nav class="mn-pagination" th:if="${page.pages > 1}" aria-label="分页">
+        <a th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}" aria-label="上一页">← 上一页</a>
+        <span class="mn-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="mn-page-num"><b th:text="${#numbers.formatInteger(page.current, 2)}">01</b> / <span th:text="${page.pages}">1</span></span>
+        <a th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}" aria-label="下一页">下一页 →</a>
+        <span class="mn-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+    </nav>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+
+<footer class="mn-footer">© 2026 Roamcattery · Crafted with CSS &amp; care.</footer>
 </body>
 </html>

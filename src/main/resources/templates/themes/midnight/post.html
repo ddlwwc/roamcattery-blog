@@ -1,32 +1,51 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.title})}"></head>
-<body class="public-page theme-midnight" th:attr="data-theme=${activeTheme.id}">
-<header class="t-midnight-header">
-    <div class="t-midnight-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+<body class="public-page theme-midnight" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'midnight'}">
+<div class="mn-orb mn-orb-a" aria-hidden="true"></div>
+<div class="mn-orb mn-orb-b" aria-hidden="true"></div>
+
+<header class="mn-nav-wrap">
+    <div class="mn-nav">
+        <a class="mn-brand" th:href="@{/}"><span class="mn-mark" aria-hidden="true">R</span>Roamcattery</a>
+        <nav aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="mn-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索文章…" aria-label="搜索文章">
+            <button type="submit">搜索</button>
+        </form>
     </div>
 </header>
-<main class="t-midnight-main">
-    <article class="t-midnight-article">
-        <p class="t-midnight-kicker">ARTICLE</p>
-        <h1 th:text="${post.title}">文章标题</h1>
-        <div class="post-meta-line">
+
+<main class="mn-post-wrap" data-layout="midnight">
+    <article class="mn-panel">
+        <div class="mn-panel-top">
+            <span class="mn-badge">
+                <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">目录</span> · </th:block>
+                <span th:text="${post.readingMinutes} + ' min read'">8 min read</span>
+                <span th:if="${post.pdf}"> · PDF</span>
+            </span>
             <time th:text="${post.publishedDate}">2026-01-01</time>
-            <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                  th:text="${post.dirPath}">目录</span>
         </div>
-        <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
-           th:text="${post.summary}">摘要</p>
+        <h1 th:text="${post.title}">文章标题</h1>
+        <p class="mn-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+        <div class="post-tags mn-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+            <a class="mn-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+        </div>
 
-        <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
         <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-        <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+        <div class="post-body mn-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
-        <p class="back"><a th:href="@{/}">← 返回首页</a></p>
+        <div class="mn-post-foot">
+            <a th:href="@{/}">← 返回文章列表</a>
+            <a th:href="@{/tags}">浏览全部标签 →</a>
+        </div>
     </article>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+
+<footer class="mn-footer">© 2026 Roamcattery · Crafted with CSS &amp; care.</footer>
 </body>
 </html>

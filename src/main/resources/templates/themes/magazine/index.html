@@ -1,44 +1,102 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('首页')}"></head>
-<body class="public-page theme-magazine" th:attr="data-theme=${activeTheme.id}">
-<header class="t-magazine-masthead">
-    <div class="t-magazine-masthead-inner">
-        <div class="t-magazine-topline"><span>THE ROAMCATTERY REVIEW</span><span>技术与生活</span></div>
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
-    </div>
+<body class="public-page theme-magazine" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'magazine'}">
+<header class="mg-header">
+  <div class="mg-issuebar">
+    <span>ISSUE · 2026</span>
+    <span>THE ROAMCATTERY QUARTERLY</span>
+    <span>独立写作 · 慢阅读</span>
+  </div>
+  <div class="mg-masthead"><a th:href="@{/}">Roamcattery</a></div>
+  <div class="mg-navrow">
+    <nav aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+    <form class="mg-search" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" placeholder="搜索文章…" aria-label="搜索文章">
+      <button type="submit">搜索</button>
+    </form>
+  </div>
 </header>
-<main class="t-magazine-main">
-    <section class="t-magazine-cover">
-        <p class="t-magazine-kicker">FEATURED STORIES</p>
-        <h1>随想与记录</h1>
-        <p class="t-magazine-deck">关于技术、生活与猫的一些笔记。</p>
-    </section>
-    <th:block th:replace="~{fragments :: dirChips(${dirTree}, ${currentDir})}"></th:block>
-        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
-            当前目录：<code th:text="${currentDir}">posts</code>
-        </div>
-        <div class="empty" th:if="${page.records.isEmpty()}">
-            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
-        </div>
-    <div class="masonry t-magazine-masonry">
-        <th:block th:each="post, iter : ${page.records}">
-            <article class="t-magazine-card">
-                <p class="t-magazine-card-num" th:text="'No.' + ${iter.index + 1}">No.1</p>
-                <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
-                <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-                <div class="t-magazine-card-meta">
-                    <time th:text="${post.publishedDate}">2026-01-01</time>
-                    <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                    <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
-                </div>
-            </article>
-        </th:block>
-    </div>
-    <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
+<main class="mg-wrap" data-layout="magazine">
+  <section class="mg-cover" th:if="${!page.records.isEmpty()}">
+    <article class="result-card mg-cover-main" th:with="lead=${page.records[0]}">
+      <p class="mg-kicker">COVER STORY</p>
+      <h1><a th:href="@{/posts/{id}(id=${lead.id})}" th:text="${lead.title}">文章标题</a></h1>
+      <p class="mg-deck" th:if="${lead.summary != null and !lead.summary.isBlank()}" th:text="${lead.summary}">导语</p>
+      <div class="mg-author">
+        <time th:text="${lead.publishedDate}">2026.12.28</time>
+        <span th:text="${lead.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
+        <span th:if="${lead.dirPath != null and !lead.dirPath.isEmpty()}" th:text="${lead.dirPath}">目录</span>
+        <span class="mg-pdf" th:if="${lead.pdf}">PDF</span>
+      </div>
+      <div class="post-tags mg-tags" th:if="${lead.tags != null and !lead.tags.isEmpty()}">
+        <a class="mg-tag" th:each="tag : ${lead.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+      </div>
+    </article>
+    <aside class="mg-cover-side">
+      <div class="mg-bigr" aria-hidden="true">R</div>
+      <p>本期收录 <strong th:text="${totalPublished}">0</strong> 篇<br>关于 Java、数据库与写作的笔记。</p>
+      <p class="mg-cover-note">THE ROAMCATTERY QUARTERLY · 独立写作 · 慢阅读</p>
+    </aside>
+  </section>
+
+  <nav class="mg-filters" aria-label="目录筛选">
+    <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">
+      <span>全部</span><span class="mg-count" th:text="${totalPublished}">0</span>
+    </a>
+    <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path} ? 'active'">
+      <span th:text="${node.name}">目录</span><span class="mg-count" th:text="${node.totalCount}">0</span>
+    </a>
+    <span class="mg-filters-empty" th:if="${dirTree == null or dirTree.isEmpty()}">暂无目录</span>
+  </nav>
+  <div class="mg-dir-current" th:if="${!currentDir.isEmpty()}">
+    当前栏目：<span th:text="${currentDir}">目录</span>
+  </div>
+
+  <div class="mg-empty" th:if="${page.records.isEmpty()}">
+    <p class="mg-empty-title" th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</p>
+    <a class="mg-empty-link" th:if="${!currentDir.isEmpty()}" th:href="@{/}">返回全部文章</a>
+  </div>
+
+  <div class="mg-sec-head" th:if="${!page.records.isEmpty()}">
+    <h2>Latest Stories</h2>
+    <span th:text="'本期精选 · ' + ${page.records.size()} + ' 篇'">本期精选</span>
+  </div>
+  <section class="mg-grid masonry t-magazine-masonry" data-layout="magazine" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
+    <article class="result-card mg-card" th:each="post, iter : ${page.records}" th:if="${iter.index > 0}"
+             th:with="dirPath=${post.dirPath != null ? post.dirPath : ''}">
+      <div class="mg-card-top">
+        <span th:text="${#numbers.formatInteger(iter.index + 1, 2)}">02</span>
+        <span th:text="${dirPath.isEmpty() ? '随笔' : dirPath}">专栏</span>
+      </div>
+      <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+      <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+      <div class="post-tags mg-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+        <a class="mg-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+      </div>
+      <div class="mg-card-foot">
+        <time th:text="${post.publishedDate}">2026-12-26</time>
+        <span th:text="${post.readingMinutes} + ' 分钟'">8 分钟</span>
+        <span class="mg-pdf" th:if="${post.pdf}">PDF</span>
+      </div>
+    </article>
+  </section>
+
+  <nav class="mg-pagination" aria-label="分页" th:if="${page.pages > 1}">
+    <a class="mg-pg-btn" th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}" rel="prev" aria-label="上一页">← 上一页</a>
+    <span class="mg-pg-btn off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+    <span class="mg-pages"><span th:text="${#numbers.formatInteger(page.current, 2)}">01</span> <i>/</i> <span th:text="${#numbers.formatInteger(page.pages, 2)}">56</span></span>
+    <a class="mg-pg-btn" th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}" rel="next" aria-label="下一页">下一页 →</a>
+    <span class="mg-pg-btn off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+  </nav>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+<footer class="mg-footer">
+  <div>ROAMCATTERY QUARTERLY · 记录技术与生活</div>
+  <span>© 2026</span>
+</footer>
 </body>
 </html>

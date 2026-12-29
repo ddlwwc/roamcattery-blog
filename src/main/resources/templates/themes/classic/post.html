@@ -1,32 +1,70 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.title})}"></head>
-<body class="public-page theme-classic" th:attr="data-theme=${activeTheme.id}">
-<header class="t-classic-header">
-    <div class="t-classic-header-inner">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <p class="t-classic-tagline">随想与记录 · 技术与生活</p>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
-    </div>
+<body class="public-page theme-classic" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'classic'}">
+<header class="cl-header compact">
+  <div class="cl-topline">
+    <span>VOL. 2026 · 技术札记</span>
+    <span>个人知识库 · 持续更新</span>
+    <span>ROAMCATTERY</span>
+  </div>
+  <div class="cl-navrow">
+    <a class="cl-brand small" th:href="@{/}">Roamcattery</a>
+    <nav aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+    <form class="cl-search" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" placeholder="搜索文章…" aria-label="搜索文章">
+      <button type="submit">检索</button>
+    </form>
+  </div>
 </header>
-<main class="t-classic-main">
-    <article class="t-classic-article">
-        <h1 th:text="${post.title}">文章标题</h1>
-        <div class="post-meta-line">
-            <time th:text="${post.publishedDate}">2026-01-01</time>
-            <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                  th:text="${post.dirPath}">目录</span>
-        </div>
-        <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
-           th:text="${post.summary}">摘要</p>
+<main class="cl-article-wrap" data-layout="classic">
+  <div class="cl-breadcrumb">
+    <a th:href="@{/}">首页</a>
+    <span> / </span>
+    <span th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+    <span th:if="${post.dirPath == null or post.dirPath.isEmpty()}">正文</span>
+    <span> / 正文</span>
+  </div>
+  <article class="cl-article">
+    <p class="cl-article-kicker" th:text="${post.pdf ? 'PDF · 文档' : '文章 · 札记'}">文章 · 札记</p>
+    <h1 th:text="${post.title}">文章标题</h1>
+    <p class="cl-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+    <div class="cl-article-meta">
+      <span th:text="${post.publishedYear + ' 年 ' + post.publishedMonth + ' 月 ' + post.publishedDay + ' 日'}">2026 年 12 月 28 日</span>
+      <span>·</span>
+      <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}">
 
-        <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-        <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-        <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+        <span th:text="${post.dirPath}">目录</span>
 
-        <p class="back"><a th:href="@{/}">← 返回首页</a></p>
-    </article>
+        <span>·</span>
+
+      </th:block>
+      <span th:text="${'约 ' + post.readingMinutes + ' 分钟读完'}">约 8 分钟读完</span>
+      <th:block th:if="${post.pdf}">
+        <span>·</span>
+        <span class="cl-pdf">PDF 文档</span>
+      </th:block>
+    </div>
+    <div class="post-tags cl-article-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+      <a class="cl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+    </div>
+    <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+    <div class="post-body cl-article-body" th:utext="${html}">正文</div>
+    <div class="cl-endmark" aria-hidden="true">◆</div>
+    <div class="cl-article-foot">
+      <a th:href="@{/}">← 返回首页</a>
+      <a th:href="@{/tags}">浏览全部标签 →</a>
+    </div>
+  </article>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+<footer class="cl-footer">
+  <div class="cl-footer-rule"></div>
+  <p>ROAMCATTERY · 独立写作与长期主义</p>
+  <p>© 2026 Roamcattery · 记录技术与生活</p>
+</footer>
 </body>
 </html>

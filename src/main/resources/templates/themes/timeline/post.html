@@ -1,32 +1,53 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.title})}"></head>
-<body class="public-page theme-timeline" th:attr="data-theme=${activeTheme.id}">
-<header class="t-timeline-header">
-    <div class="t-timeline-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+<body class="public-page theme-timeline" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'timeline'}">
+<header class="tl-header">
+    <div class="tl-header-inner">
+        <a class="tl-brand" th:href="@{/}"><span class="tl-logo" aria-hidden="true"></span>Roamcattery</a>
+        <nav class="tl-nav" aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="tl-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索文章…" aria-label="搜索文章">
+            <button type="submit">搜索</button>
+        </form>
     </div>
 </header>
-<main class="t-timeline-main">
-    <article class="t-timeline-article">
-        <div class="t-timeline-post-head">
-            <span class="t-timeline-dot"></span>
-            <time th:text="${post.publishedDate}">2026-01-01</time>
-            <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                  th:text="${post.dirPath}">目录</span>
+<main class="tl-post-wrap" data-layout="timeline">
+    <aside class="tl-rail" aria-label="文章信息">
+        <div class="tl-rail-date">
+            <b th:text="${post.publishedDay}">28</b>
+            <span><span th:text="${post.publishedYear}">2026</span>.<span th:text="${post.publishedMonth}">12</span></span>
+        </div>
+        <div class="tl-rail-line" aria-hidden="true"><i></i></div>
+        <span class="tl-rail-read"><span th:text="${post.readingMinutes}">8</span> MIN<br>READ</span>
+    </aside>
+    <article class="tl-article">
+        <div class="tl-article-top">
+            <div class="tl-article-marks">
+                <span class="tl-dir" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                <span class="tl-pdf" th:if="${post.pdf}">PDF</span>
+            </div>
+            <span class="tl-article-kind"><time th:text="${post.publishedDate}">2026-12-28</time> · <span th:text="${post.readingMinutes}">8</span> 分钟阅读</span>
         </div>
         <h1 th:text="${post.title}">文章标题</h1>
-        <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
-           th:text="${post.summary}">摘要</p>
+        <p class="tl-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+        <div class="post-tags tl-article-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+            <a class="tl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+        </div>
 
-        <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
         <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-        <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+        <div class="post-body tl-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
-        <p class="back"><a th:href="@{/}">← 返回首页</a></p>
+        <div class="tl-article-foot">
+            <a class="tl-back" th:href="@{/}">← 返回时间轴</a>
+            <span class="tl-foot-note">CHRONICLE · ROAMCATTERY</span>
+        </div>
     </article>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+<footer class="tl-footer">© 2026 Roamcattery · 时间会记得每一次认真记录。</footer>
 </body>
 </html>

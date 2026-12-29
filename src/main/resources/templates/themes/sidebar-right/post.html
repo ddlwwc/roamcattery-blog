@@ -1,42 +1,67 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.title})}"></head>
-<body class="public-page theme-sidebar-right" th:attr="data-theme=${activeTheme.id}">
-<header class="t-sl-right-header">
-    <div class="t-sl-right-top">
-        <span class="t-sl-right-mark">R</span>
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
-    </div>
+<body class="public-page theme-sidebar-right" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'sidebar-right'}">
+<header class="sr-header">
+  <div class="sr-header-inner">
+    <a class="sr-brand" th:href="@{/}">
+      <span class="sr-paw" aria-hidden="true"></span>
+      <span>Roamcattery<small>流浪猫的笔记本</small></span>
+    </a>
+    <nav class="sr-nav" aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+    <form class="sr-search" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" placeholder="搜索笔记…" aria-label="搜索文章">
+      <button type="submit">搜索</button>
+    </form>
+  </div>
 </header>
-<div class="t-sl-right-shell">
-    <main class="t-sl-right-main">
-        <article class="t-sl-right-article">
-            <p class="t-sl-right-eyebrow">ARTICLE</p>
-            <h1 th:text="${post.title}">文章标题</h1>
-            <div class="post-meta-line">
-                <time th:text="${post.publishedDate}">2026-01-01</time>
-                <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                      th:text="${post.dirPath}">目录</span>
-            </div>
-            <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
-               th:text="${post.summary}">摘要</p>
-
-            <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-            <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-            <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
-
-            <p class="back"><a th:href="@{/}">← 返回首页</a></p>
-        </article>
-    </main>
-    <aside class="t-sl-right-side">
-        <div class="t-sl-right-side-title">导航</div>
-        <nav class="t-sl-right-post-nav">
-            <a th:href="@{/}">← 全部文章</a>
-        </nav>
-        <p class="t-sl-right-side-note">关于技术、生活与猫的一些笔记。</p>
-    </aside>
-</div>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+<main class="sr-layout" data-layout="sidebar-right">
+  <section class="sr-main">
+    <article class="sr-article">
+      <p class="sr-article-kicker" th:text="${(post.dirPath != null and !post.dirPath.isEmpty()) ? #strings.replace(post.dirPath, '/', ' / ') + ' · 笔记' : '笔记'}">目录 · 笔记</p>
+      <h1 th:text="${post.title}">文章标题</h1>
+      <div class="sr-article-meta">
+        <span th:text="${post.publishedYear + ' 年 ' + post.publishedMonth + ' 月 ' + post.publishedDay + ' 日'}">2026 年 12 月 28 日</span>
+        <span th:text="${post.readingMinutes + ' 分钟阅读'}">8 分钟阅读</span>
+        <span class="sr-pdf" th:if="${post.pdf}">PDF</span>
+      </div>
+      <div class="post-tags sr-tags sr-article-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+        <a class="sr-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+      </div>
+      <p class="sr-article-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+      <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+      <div class="post-body sr-article-body" th:utext="${html}">正文</div>
+      <div class="sr-article-foot">
+        <a th:href="@{/}">← 返回笔记列表</a>
+        <a th:href="@{/tags}">浏览标签 →</a>
+      </div>
+    </article>
+  </section>
+  <aside class="sr-aside" aria-label="侧栏">
+    <section class="sr-card sr-profile">
+      <div class="sr-avatar" aria-hidden="true">猫</div>
+      <h2>流浪猫 / ddlwwc</h2>
+      <p>后端工程师，喜欢把复杂问题讲简单。记录 Java、数据库、系统设计与日常阅读。</p>
+      <div class="sr-profile-stats">
+        <div><b th:text="${post.readingMinutes}">8</b><span>分钟</span></div>
+        <div><b th:text="${post.publishedMonth + '/' + post.publishedDay}">12/28</b><span>发布</span></div>
+      </div>
+    </section>
+    <section class="sr-card">
+      <h3 class="sr-card-title">导航</h3>
+      <ul class="sr-dirs">
+        <li><a th:href="@{/}"><span>全部笔记</span></a></li>
+        <li><a th:href="@{/tags}"><span>标签索引</span></a></li>
+        <li><a th:href="@{/admin}"><span>管理后台</span></a></li>
+      </ul>
+    </section>
+    <section class="sr-card sr-note"><p>“慢一点写，反而更快抵达。”</p></section>
+  </aside>
+</main>
+<footer class="sr-footer">© 2026 Roamcattery · 在代码与生活之间，留一点空白。</footer>
 </body>
 </html>

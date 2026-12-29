@@ -1,9 +1,85 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-timeline" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-timeline-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-timeline" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'timeline'}">
+<header class="tl-header">
+    <div class="tl-header-inner">
+        <a class="tl-brand" th:href="@{/}"><span class="tl-logo" aria-hidden="true"></span>Roamcattery</a>
+        <nav class="tl-nav" aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="tl-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索文章…" aria-label="搜索文章">
+            <button type="submit">搜索</button>
+        </form>
+    </div>
+</header>
+<main class="tl-wrap tl-list-page" data-layout="timeline">
+    <section class="tl-hero tl-list-hero">
+        <p class="tl-eyebrow" th:text="${activeTagName != null ? 'CHRONICLE · TAG' : 'CHRONICLE · SEARCH'}">CHRONICLE · SEARCH</p>
+        <h1 th:if="${activeTagName != null}" th:text="${'标签：' + activeTagName}">标签：标签</h1>
+        <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="${'搜索：' + searchQuery}">搜索：关键词</h1>
+        <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
+        <p th:if="${activeTagName != null}">该标签下的全部文章。</p>
+        <p th:if="${activeTagName == null}">按标题、摘要、正文或标签检索文章。</p>
+        <form class="tl-search tl-search-hero" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索文章…" aria-label="搜索文章">
+            <button type="submit">搜索</button>
+        </form>
+    </section>
+
+    <div class="tl-empty" th:if="${activeTagName == null and searchQuery != null and searchQuery.isEmpty()}">
+        <p class="tl-empty-prompt" aria-hidden="true">$ grep --empty</p>
+        <p>请输入关键词开始搜索</p>
+    </div>
+    <div class="tl-empty" th:if="${page.records.isEmpty() and (activeTagName != null or searchQuery == null or !searchQuery.isEmpty())}">
+        <p class="tl-empty-prompt" aria-hidden="true">$ grep --no-match</p>
+        <p>没有找到相关文章</p>
+    </div>
+
+    <section class="tl-list masonry t-timeline-masonry" th:classappend="${page.records.isEmpty()} ? 'is-empty'" aria-label="文章结果">
+        <div class="tl-year" th:if="${!page.records.isEmpty()}">
+            <span th:text="${page.records[0].publishedYear}">2026</span><i>RESULTS</i>
+        </div>
+        <article class="tl-item result-card" th:classappend="${iterStat.index % 2 == 1} ? 'invert'" th:each="post, iterStat : ${page.records}">
+            <div class="tl-date">
+                <b th:text="${post.publishedDay}">28</b>
+                <span><span th:text="${post.publishedMonth}">12</span>月 · <span th:text="${post.publishedYear}">2026</span></span>
+            </div>
+            <div class="tl-node" aria-hidden="true"><i></i></div>
+            <div class="tl-card discovery-card">
+                <div class="tl-top" th:if="${post.pdf or (post.dirPath != null and !post.dirPath.isEmpty())}">
+                    <span class="tl-dir" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                    <span class="tl-pdf" th:if="${post.pdf}">PDF</span>
+                </div>
+                <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+                <p class="tl-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+                <div class="post-tags tl-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                    <a class="tl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <nav class="tl-pagination" th:if="${page.pages > 1}" aria-label="分页">
+        <th:block th:if="${searchQuery != null}">
+            <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" aria-label="上一页">← 上一页</a>
+            <span class="tl-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+            <span class="tl-page-num"><b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span></span>
+            <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" aria-label="下一页">下一页 →</a>
+            <span class="tl-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+        <th:block th:if="${searchQuery == null}">
+            <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" aria-label="上一页">← 上一页</a>
+            <span class="tl-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+            <span class="tl-page-num"><b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span></span>
+            <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" aria-label="下一页">下一页 →</a>
+            <span class="tl-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+    </nav>
+</main>
+<footer class="tl-footer">© 2026 Roamcattery · 时间会记得每一次认真记录。</footer>
 </body>
 </html>

@@ -248,7 +248,7 @@ class BlogHttpTest {
         String home = page("/");
         assertTrue(home.contains("/css/themes/terminal.css"));
         assertTrue(home.contains("theme-terminal"));
-        assertTrue(home.contains("masonry"));
+        assertTrue(home.contains("data-layout=\"terminal\""));
         assertFalse(home.contains("theme-switcher"));
 
         String oldCookieHome = page("/", new Cookie("blog_theme", "classic"));
@@ -299,7 +299,7 @@ class BlogHttpTest {
     }
 
     @Test
-    void allTenThemesRenderMasonryPreviewWithTwelvePerPageAndDirFilter() throws Exception {
+    void allTenThemesRenderIndependentLayoutsWithTwelvePerPageAndDirFilter() throws Exception {
         for (int i = 1; i <= 13; i++) {
             insertPost(String.format("分页文章%02d", i), "# 内容" + i, "摘要" + i,
                     "Java/基础", false, null, i);
@@ -313,12 +313,15 @@ class BlogHttpTest {
             String home = page("/?dir=Java");
             assertTrue(home.contains("/css/themes/" + theme + ".css"), "theme css for " + theme);
             assertTrue(home.contains("class=\"public-page theme-" + theme + "\""), "theme class for " + theme);
-            assertTrue(home.contains("masonry"), "masonry class for " + theme);
-            assertTrue(home.contains("t-" + theme + "-masonry"), "theme masonry for " + theme);
+            assertTrue(home.contains("data-layout=\"" + theme + "\""), "layout marker for " + theme);
+            assertTrue(home.contains("action=\"/search\""), "search form for " + theme);
+            assertTrue(home.contains("name=\"q\""), "search input for " + theme);
             assertTrue(home.contains("Java"), "dir filter for " + theme);
             assertEquals(12, occurrences(home, "分页文章"), "page size 12 for " + theme);
             assertFalse(home.contains("根文章"), "dir filter should exclude root post");
             assertTrue(home.contains("下一页"), "pagination next for " + theme);
+            assertTrue(home.contains("dir=Java"), "pagination should keep dir for " + theme);
+            assertTrue(home.contains("page=2"), "pagination should link to page 2 for " + theme);
             pages.put(theme, home);
         }
         assertEquals(10, pages.values().stream().distinct().count(), "themes should render distinct HTML");
@@ -326,6 +329,7 @@ class BlogHttpTest {
         String page2 = page("/?dir=Java&page=2");
         assertTrue(page2.contains("分页文章"));
         assertEquals(1, occurrences(page2, "分页文章"));
+        assertEquals(1, occurrences(page2, "result-card"));
 
         // PDF rendering on a theme page
         long pdfId = insertPdfPost("PDF 测试文档", "Java/基础");
@@ -364,7 +368,8 @@ class BlogHttpTest {
         String javaTagPage = tagPage("Java");
         assertTrue(javaTagPage.contains("标签文章一"));
         assertTrue(javaTagPage.contains("标签文章二"));
-        assertTrue(javaTagPage.contains("masonry"));
+        assertTrue(javaTagPage.contains("data-layout=\"classic\""));
+        assertTrue(javaTagPage.contains("result-card"));
 
         String adminTags = page("/admin/tags", admin);
         assertTrue(adminTags.contains("标签管理"));
@@ -434,7 +439,8 @@ class BlogHttpTest {
             String tagPage = tagPage("发布标签");
             assertTrue(tagPage.contains("/css/themes/" + theme + ".css"));
             assertTrue(tagPage.contains("theme-" + theme));
-            assertTrue(tagPage.contains("masonry"));
+            assertTrue(tagPage.contains("data-layout=\"" + theme + "\""));
+            assertTrue(tagPage.contains("result-card"));
             assertTrue(tagPage.contains("已发布标签文章"));
             assertFalse(tagPage.contains("草稿标签文章"));
             String detail = page("/posts/" + published);
@@ -465,7 +471,8 @@ class BlogHttpTest {
         assertTrue(java.contains("Java 并发实战"));
         assertTrue(java.contains("前端布局"));
         assertFalse(java.contains("草稿 Java"));
-        assertTrue(java.contains("masonry"));
+        assertTrue(java.contains("data-layout=\"classic\""));
+        assertTrue(java.contains("result-card"));
         String lower = searchPage("java");
         assertTrue(lower.contains("Java 并发实战"));
         assertTrue(lower.contains("前端布局"));
@@ -512,12 +519,12 @@ class BlogHttpTest {
             insertPost(String.format("分页搜索%02d", i), "# 内容", "摘要", "", false, null, 20 + i);
         }
         String searchPage1 = searchPage("分页搜索");
-        assertEquals(12, occurrences(searchPage1, "discovery-card"));
+        assertEquals(12, occurrences(searchPage1, "result-card"));
         assertTrue(searchPage1.contains("下一页"));
         assertTrue(searchPage1.contains("page=2"));
         assertTrue(searchPage1.contains("q="));
         String searchPage2 = searchPage("分页搜索", 2);
-        assertEquals(1, occurrences(searchPage2, "discovery-card"));
+        assertEquals(1, occurrences(searchPage2, "result-card"));
         String adminSearchPage1 = adminSearchPage("分页搜索", 1, admin);
         assertEquals(12, occurrences(adminSearchPage1, "name=\"postIds\""));
         assertTrue(adminSearchPage1.contains("page=2"));
@@ -771,15 +778,16 @@ class BlogHttpTest {
             String home = page("/");
             assertTrue(home.contains("/css/themes/" + theme + ".css"), theme);
             assertTrue(home.contains("theme-" + theme), theme);
-            assertTrue(home.contains("masonry"), theme);
+            assertTrue(home.contains("data-layout=\"" + theme + "\""), theme);
+            assertTrue(home.contains("action=\"/search\""), theme);
             assertTrue(home.contains("还没有文章"), "empty state for " + theme);
-            assertFalse(home.contains("class=\"pagination\""), "no pagination for " + theme);
+            assertFalse(home.contains("page=2"), "no pagination for " + theme);
             assertTrue(page("/?dir=Missing/Dir").contains("该目录下还没有文章"), "dir empty for " + theme);
         }
         insertPost("唯一文章", "# 正文", "摘要", "Solo", false, null, 1);
         assertTrue(page("/?page=2").contains("还没有文章"));
         assertTrue(page("/?dir=Solo").contains("唯一文章"));
-        assertFalse(page("/?dir=Solo").contains("class=\"pagination\""));
+        assertFalse(page("/?dir=Solo").contains("page=2"));
     }
 
     @Test
@@ -828,13 +836,13 @@ class BlogHttpTest {
         assertTrue(alphaIndex < zetaIndex, "/tags should be ordered by name");
 
         String tagPage1 = tagPage("分页标签");
-        assertEquals(12, occurrences(tagPage1, "discovery-card"));
+        assertEquals(12, occurrences(tagPage1, "result-card"));
         assertTrue(tagPage1.contains("下一页"));
         assertTrue(tagPage1.contains("page=2"));
         assertFalse(tagPage1.contains("标签分页草稿"));
         String tagPage2 = mockMvc.perform(get("/tags/{name}", "分页标签").param("page", "2"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertEquals(1, occurrences(tagPage2, "discovery-card"));
+        assertEquals(1, occurrences(tagPage2, "result-card"));
         assertTrue(tagPage2.contains("标签分页01"));
         assertFalse(tagPage2.contains("标签分页草稿"));
     }

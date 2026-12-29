@@ -1,45 +1,74 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('首页')}"></head>
-<body class="public-page theme-minimal" th:attr="data-theme=${activeTheme.id}">
-<header class="t-minimal-header">
-    <div class="t-minimal-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+<body class="public-page theme-minimal" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'minimal'}">
+<header class="mi-header">
+    <div class="mi-header-inner">
+        <a class="mi-brand" th:href="@{/}">ROAMCATTERY <sup aria-hidden="true">®</sup></a>
+        <nav aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="mi-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索" aria-label="搜索文章">
+            <button type="submit" aria-label="提交搜索">搜索</button>
+        </form>
     </div>
 </header>
-<main class="t-minimal-main">
-    <section class="t-minimal-hero">
-        <p class="t-minimal-eyebrow">WRITING &amp; NOTES</p>
+
+<main class="mi-wrap" data-layout="minimal">
+    <section class="mi-hero">
+        <p class="mi-eyebrow">01 — JOURNAL</p>
         <h1>随想与记录</h1>
-        <p>关于技术、生活与猫的一些笔记。</p>
+        <p class="mi-sub">关于技术、生活与猫的一些笔记。少一点装饰，多一点留白。</p>
     </section>
-    <th:block th:replace="~{fragments :: dirChips(${dirTree}, ${currentDir})}"></th:block>
-        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
-            当前目录：<code th:text="${currentDir}">posts</code>
-        </div>
-        <div class="empty" th:if="${page.records.isEmpty()}">
-            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
-        </div>
-    <div class="masonry t-minimal-masonry">
-        <th:block th:each="post, iter : ${page.records}">
-            <article class="t-minimal-item">
-                <span class="t-minimal-num" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
-                <div class="t-minimal-item-body">
-                    <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
-                    <div class="t-minimal-meta">
-                        <time th:text="${post.publishedDate}">2026-01-01</time>
-                        <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                        <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
-                    </div>
-                    <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-                    <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-                </div>
-            </article>
-        </th:block>
+
+    <nav class="mi-filters" aria-label="按目录筛选">
+        <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">全部 <sup th:text="${totalPublished}">0</sup></a>
+        <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path} ? 'active'">
+            <span th:text="${node.name}">目录</span> <sup th:text="${node.totalCount}">0</sup>
+        </a>
+        <span class="mi-filters-empty" th:if="${dirTree == null or dirTree.isEmpty()}">暂无目录</span>
+    </nav>
+
+    <div class="mi-empty" th:if="${page.records.isEmpty()}">
+        <p class="mi-empty-mark" aria-hidden="true">∅</p>
+        <p th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</p>
     </div>
-    <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
+
+    <section id="posts" class="mi-list" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
+        <article class="result-card mi-row" th:each="post, iter : ${page.records}">
+            <span class="mi-num" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
+            <div class="mi-body">
+                <div class="mi-top">
+                    <span class="mi-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                    <time th:text="${post.publishedDate}">2026-01-01</time>
+                    <span class="mi-pdf" th:if="${post.pdf}">PDF</span>
+                    <span class="mi-read" th:text="${post.readingMinutes} + ' MIN READ'">8 MIN READ</span>
+                </div>
+                <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+                <div class="post-tags mi-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                    <a class="mi-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+                </div>
+            </div>
+            <span class="mi-arrow" aria-hidden="true">→</span>
+        </article>
+    </section>
+
+    <nav class="mi-pagination" th:if="${page.pages > 1}" aria-label="分页">
+        <a th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}" aria-label="上一页">← 上一页</a>
+        <span class="mi-page-off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="mi-page"><b th:text="${#numbers.formatInteger(page.current, 2)}">01</b> / <span th:text="${page.pages}">1</span></span>
+        <a th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}" aria-label="下一页">下一页 →</a>
+        <span class="mi-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+    </nav>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+
+<footer class="mi-footer">
+    <span>© 2026 ROAMCATTERY</span>
+    <span>记录技术与生活</span>
+</footer>
 </body>
 </html>

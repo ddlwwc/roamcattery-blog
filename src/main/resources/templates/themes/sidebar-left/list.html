@@ -1,9 +1,109 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-sidebar-left" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-sidebar-left-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-sidebar-left" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'sidebar-left'}">
+<aside class="sl-sidebar" aria-label="侧边导航">
+  <a class="sl-brand" th:href="@{/}">
+    <span class="sl-logo" aria-hidden="true">R</span>
+    <span>Roamcattery<small>Knowledge Base</small></span>
+  </a>
+  <div class="sl-side-section sl-nav-section">
+    <div class="sl-side-label">导航</div>
+    <nav class="sl-sidenav" aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:classappend="${activeTagName != null ? 'active' : ''}" th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+  </div>
+  <div class="sl-side-section sl-dirs-section">
+    <div class="sl-side-label">文档</div>
+    <ul class="sl-dirs">
+      <li><a th:href="@{/}"><span>全部文章</span></a></li>
+      <li><a th:href="@{/tags}"><span>标签索引</span></a></li>
+    </ul>
+  </div>
+  <div class="sl-side-foot">
+    <span class="sl-status-dot" aria-hidden="true"></span>
+    <span>持续更新 · 知识库</span>
+  </div>
+</aside>
+<div class="sl-shell">
+  <header class="sl-topbar">
+    <div class="sl-crumb">
+      <span>文档</span><i>/</i>
+      <strong th:text="${activeTagName != null ? '标签：' + activeTagName : '搜索'}">搜索</strong>
+    </div>
+    <form class="sl-search" method="get" th:action="@{/search}" role="search">
+      <span class="sl-search-icon" aria-hidden="true">⌕</span>
+      <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索文档、标签或正文…" aria-label="搜索文章">
+      <button type="submit">搜索</button>
+    </form>
+    <div class="sl-top-actions">
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </div>
+  </header>
+  <main class="sl-content" data-layout="sidebar-left">
+    <section class="sl-list-head">
+      <p class="sl-eyebrow" th:text="${activeTagName != null ? 'TAG · 标签归档' : 'SEARCH · 全站检索'}">SEARCH · 全站检索</p>
+      <h1 th:if="${activeTagName != null}" th:text="${'标签：' + activeTagName}">标签：标签名</h1>
+      <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="${'搜索：' + searchQuery}">搜索：关键词</h1>
+      <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
+      <p class="sl-list-sub" th:if="${activeTagName != null}">以下是与该标签相关的已发布文章。</p>
+      <p class="sl-list-sub" th:if="${activeTagName == null}">按标题、摘要、正文或标签检索文档。</p>
+      <form class="sl-search sl-search-wide" method="get" th:action="@{/search}" role="search">
+        <span class="sl-search-icon" aria-hidden="true">⌕</span>
+        <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索文档、标签或正文…" aria-label="搜索文章">
+        <button type="submit">搜索</button>
+      </form>
+    </section>
+    <div class="sl-empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">
+      <p class="sl-empty-title">请输入关键词开始搜索</p>
+      <p class="sl-empty-hint">可以搜索文章标题、摘要、正文或标签。</p>
+    </div>
+    <div class="sl-empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">
+      <p class="sl-empty-title">没有找到相关文章</p>
+      <p class="sl-empty-hint">换个关键词试试，或者<a th:href="@{/}">返回全部文章</a>。</p>
+    </div>
+    <section class="sl-grid" th:if="${!page.records.isEmpty()}">
+      <article class="result-card sl-card" th:each="post : ${page.records}">
+        <div class="sl-card-top">
+          <span class="sl-doctype">文章</span>
+          <span class="sl-pdf" th:if="${post.pdf}">PDF</span>
+          <span class="sl-path" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+        </div>
+        <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+        <p class="sl-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+        <div class="sl-card-meta">
+          <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
+          <span th:text="${post.readingMinutes + ' 分钟阅读'}">8 分钟阅读</span>
+        </div>
+        <div class="post-tags sl-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+          <a class="sl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+        </div>
+      </article>
+    </section>
+    <nav class="sl-pagination" th:if="${page.pages > 1}" aria-label="分页">
+      <th:block th:if="${searchQuery != null}">
+        <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+        <span class="sl-page-disabled" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="sl-pages">第 <b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span> 页</span>
+        <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+        <span class="sl-page-disabled" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+      </th:block>
+      <th:block th:if="${searchQuery == null}">
+        <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+        <span class="sl-page-disabled" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="sl-pages">第 <b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span> 页</span>
+        <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+        <span class="sl-page-disabled" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+      </th:block>
+    </nav>
+  </main>
+  <footer class="sl-footer">
+    <span>© 2026 Roamcattery</span>
+    <span>Built with Spring Boot · Markdown · Coffee</span>
+  </footer>
+</div>
 </body>
 </html>

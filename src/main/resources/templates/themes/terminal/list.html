@@ -1,9 +1,107 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-terminal" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-terminal-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-terminal" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'terminal'}">
+<div class="tm-window">
+    <header class="tm-titlebar">
+        <div class="tm-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <a class="tm-brand" th:href="@{/}">Roamcattery</a>
+        <nav class="tm-tabs" aria-label="页面标签">
+            <a th:href="@{/}">index.md</a>
+            <span class="active" aria-current="page" th:text="${activeTagName != null ? 'tag.md' : 'search.md'}">search.md</span>
+            <a th:href="@{/tags}">tags</a>
+        </nav>
+        <div class="tm-title-cmd" th:text="${activeTagName != null ? 'grep — tag.md' : 'grep — search.md'}">grep — search.md</div>
+    </header>
+    <div class="tm-body">
+        <aside class="tm-side" aria-label="位置">
+            <div class="tm-side-head">EXPLORER</div>
+            <div class="tm-repo">▾ ROAMCATTERY</div>
+            <ul class="tm-tree">
+                <li><a th:href="@{/}"><span class="tm-folder">index.md</span></a></li>
+                <li class="active"><span th:text="${activeTagName != null ? 'tag.md' : 'search.md'}">search.md</span></li>
+            </ul>
+            <div class="tm-side-foot"><span class="tm-green" aria-hidden="true">●</span> <span th:text="${activeTagName != null ? 'tag' : 'grep'}">grep</span></div>
+        </aside>
+        <main class="tm-main tm-list-main" data-layout="terminal">
+            <div class="tm-topbar">
+                <span class="tm-path">~/roamcattery <b>/</b> <span th:text="${activeTagName != null ? 'tags' : 'search'}">search</span></span>
+                <nav class="tm-topnav" aria-label="主导航">
+                    <a th:href="@{/}">首页</a>
+                    <a th:href="@{/tags}">标签</a>
+                    <a th:href="@{/admin}">管理</a>
+                </nav>
+                <form class="tm-cmdsearch" method="get" th:action="@{/search}" role="search">
+                    <span class="tm-cmd-prompt" aria-hidden="true">$</span>
+                    <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="grep -r '关键词' ." aria-label="搜索文章">
+                    <button type="submit" class="tm-cmd-submit">搜索 <span aria-hidden="true">↵</span></button>
+                </form>
+            </div>
+
+            <section class="tm-list-hero">
+                <p class="tm-prompt" th:text="${activeTagName != null ? 'guest@roamcattery ~ $ cat tags/' + activeTagName + '.md' : 'guest@roamcattery ~ $ grep -r'}">guest@roamcattery ~ $ grep -r</p>
+                <h1 th:if="${activeTagName != null}" th:text="${'标签：' + activeTagName}">标签：标签</h1>
+                <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="${'搜索：' + searchQuery}">搜索：关键词</h1>
+                <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
+                <form class="tm-cmdsearch tm-cmdsearch-page" method="get" th:action="@{/search}" role="search">
+                    <span class="tm-cmd-prompt" aria-hidden="true">$</span>
+                    <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="grep -r '关键词' ." aria-label="搜索文章">
+                    <button type="submit" class="tm-cmd-submit">搜索 <span aria-hidden="true">↵</span></button>
+                </form>
+            </section>
+
+            <div class="tm-empty" th:if="${activeTagName == null and searchQuery != null and searchQuery.isEmpty()}">
+                <p class="tm-prompt">$ grep --empty</p>
+                <p>请输入关键词开始搜索</p>
+            </div>
+            <div class="tm-empty" th:if="${page.records.isEmpty() and (activeTagName != null or searchQuery == null or !searchQuery.isEmpty())}">
+                <p class="tm-prompt">$ grep --no-match</p>
+                <p>没有找到相关文章</p>
+            </div>
+
+            <div class="tm-list-head" th:if="${!page.records.isEmpty()}" aria-hidden="true">
+                <span>PERMS</span><span>SIZE</span><span>MODIFIED</span><span>FILE / TITLE</span><span>DIR</span><span>TAGS</span>
+            </div>
+            <div class="tm-list masonry t-terminal-masonry" th:classappend="${page.records.isEmpty()} ? 'is-empty'" role="list" aria-label="文章结果">
+                <article class="tm-row result-card discovery-card" th:each="post : ${page.records}" role="listitem">
+                    <span class="tm-perm" aria-hidden="true">-rw-r--r--</span>
+                    <span class="tm-size" aria-hidden="true">1K</span>
+                    <time class="tm-date" th:text="${post.publishedDate}">2026-12-28</time>
+                    <div class="tm-file">
+                        <i class="tm-ext md" th:classappend="${post.pdf} ? 'pdf' : 'md'" th:text="${post.pdf} ? 'pdf' : 'md'">md</i><a class="tm-title" th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a><span class="tm-pdf-flag" th:if="${post.pdf}">PDF</span>
+                    </div>
+                    <span class="tm-dir" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                    <div class="post-tags tm-rowtags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                        <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${'#' + tag.name}">#标签</a>
+                    </div>
+                    <p class="tm-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+                </article>
+            </div>
+
+            <div class="tm-pagination" th:if="${page.pages > 1}">
+                <span class="tm-prompt">$ page</span>
+                <th:block th:if="${searchQuery != null}">
+                    <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" aria-label="上一页">← prev</a>
+                    <span class="tm-page-off" th:if="${page.current <= 1}" aria-disabled="true">← prev</span>
+                    <span class="tm-page">[<b th:text="${page.current}">1</b>/<span th:text="${page.pages}">1</span>]</span>
+                    <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" aria-label="下一页">next →</a>
+                    <span class="tm-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">next →</span>
+                </th:block>
+                <th:block th:if="${searchQuery == null}">
+                    <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" aria-label="上一页">← prev</a>
+                    <span class="tm-page-off" th:if="${page.current <= 1}" aria-disabled="true">← prev</span>
+                    <span class="tm-page">[<b th:text="${page.current}">1</b>/<span th:text="${page.pages}">1</span>]</span>
+                    <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" aria-label="下一页">next →</a>
+                    <span class="tm-page-off" th:if="${page.current >= page.pages}" aria-disabled="true">next →</span>
+                </th:block>
+                <span class="tm-cursor" aria-hidden="true"></span>
+            </div>
+        </main>
+    </div>
+    <footer class="tm-statusbar">
+        <span>main*</span><span>UTF-8</span><span>Markdown</span>
+        <span class="tm-right">Ln 1, Col 1 · Roamcattery © 2026</span>
+    </footer>
+</div>
 </body>
 </html>

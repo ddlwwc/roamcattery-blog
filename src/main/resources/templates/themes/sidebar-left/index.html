@@ -1,45 +1,125 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('首页')}"></head>
-<body class="public-page theme-sidebar-left" th:attr="data-theme=${activeTheme.id}">
-<header class="t-sl-left-header">
-    <div class="t-sl-left-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+<body class="public-page theme-sidebar-left" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'sidebar-left'}">
+<aside class="sl-sidebar" aria-label="侧边导航">
+  <a class="sl-brand" th:href="@{/}">
+    <span class="sl-logo" aria-hidden="true">R</span>
+    <span>Roamcattery<small>Knowledge Base</small></span>
+  </a>
+  <div class="sl-side-section sl-nav-section">
+    <div class="sl-side-label">导航</div>
+    <nav class="sl-sidenav" aria-label="主导航">
+      <a class="active" th:href="@{/}">首页</a>
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+  </div>
+  <div class="sl-side-section sl-dirs-section">
+    <div class="sl-side-label">目录</div>
+    <ul class="sl-dirs">
+      <li>
+        <a th:href="@{/(dir='')}" th:classappend="${currentDir == '' ? 'active' : ''}">
+          <span>全部文章</span>
+          <em th:text="${totalPublished}">0</em>
+        </a>
+      </li>
+      <li th:each="node : ${dirTree}">
+        <a th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path ? 'active' : ''}"
+           th:style="'--depth:' + ${node.depth}">
+          <span th:text="${node.name}">目录</span>
+          <em th:text="${node.totalCount}">0</em>
+        </a>
+      </li>
+    </ul>
+    <p class="sl-dirs-empty" th:if="${dirTree.isEmpty()}">暂无目录</p>
+  </div>
+  <div class="sl-side-foot">
+    <span class="sl-status-dot" aria-hidden="true"></span>
+    <span th:text="${totalPublished + ' 篇文章 · 持续更新'}">0 篇文章 · 持续更新</span>
+  </div>
+</aside>
+<div class="sl-shell">
+  <header class="sl-topbar">
+    <div class="sl-crumb">
+      <span>文档</span><i>/</i><strong th:text="${currentDir == '' ? '首页' : currentDir}">首页</strong>
     </div>
-</header>
-<div class="t-sl-left-shell">
-    <aside class="t-sl-left-side">
-        <div class="t-sl-left-side-title">文章目录</div>
-        <th:block th:replace="~{fragments :: dirTreeList(${dirTree}, ${currentDir})}"></th:block>
-        <p class="t-sl-left-side-note" th:if="${dirTree.isEmpty()}">暂无目录</p>
-    </aside>
-    <main class="t-sl-left-main">
-        <section class="t-sl-left-hero">
-            <h1>随想与记录</h1>
-            <p>关于技术、生活与猫的一些笔记。</p>
-        </section>
-        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
-            当前目录：<code th:text="${currentDir}">posts</code>
+    <form class="sl-search" method="get" th:action="@{/search}" role="search">
+      <span class="sl-search-icon" aria-hidden="true">⌕</span>
+      <input type="search" name="q" placeholder="搜索文档、标签或正文…" aria-label="搜索文章">
+      <button type="submit">搜索</button>
+    </form>
+    <div class="sl-top-actions">
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </div>
+  </header>
+  <main class="sl-content" data-layout="sidebar-left">
+    <section class="sl-hero">
+      <div class="sl-hero-copy">
+        <p class="sl-eyebrow">DOCUMENTATION &amp; NOTES</p>
+        <h1>随想与记录</h1>
+        <p>关于技术、生活与猫的一些笔记，整理成一座可以随时翻阅的个人知识库。</p>
+      </div>
+      <div class="sl-stats">
+        <div><b th:text="${totalPublished}">0</b><span>文章</span></div>
+        <div><b th:text="${totalDirectories != null ? totalDirectories : dirTree.size()}">0</b><span>目录</span></div>
+        <div><b th:text="${page.records.size()}">0</b><span>本页</span></div>
+      </div>
+    </section>
+    <details class="sl-mobile-dirs" open>
+      <summary>目录筛选</summary>
+      <div class="sl-mobile-chips">
+        <a th:href="@{/(dir='')}" th:classappend="${currentDir == '' ? 'active' : ''}">全部</a>
+        <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}"
+           th:classappend="${currentDir == node.path ? 'active' : ''}" th:text="${node.path}">目录</a>
+      </div>
+      <p class="sl-mobile-empty" th:if="${dirTree.isEmpty()}">暂无目录</p>
+    </details>
+    <div class="sl-toolbar">
+      <h2 th:text="${currentDir == '' ? '全部文章' : currentDir}">全部文章</h2>
+      <div class="sl-filters" th:if="${!dirTree.isEmpty()}">
+        <a th:href="@{/(dir='')}" th:classappend="${currentDir == '' ? 'active' : ''}">全部</a>
+        <th:block th:each="node : ${dirTree}">
+          <a th:if="${node.depth == 0}" th:href="@{/(dir=${node.path})}"
+             th:classappend="${currentDir == node.path ? 'active' : ''}" th:text="${node.name}">目录</a>
+        </th:block>
+      </div>
+    </div>
+    <div class="sl-empty" th:if="${page.records.isEmpty()}">
+      <p class="sl-empty-title" th:text="${currentDir == '' ? '还没有文章。' : '该目录下还没有文章。'}">还没有文章。</p>
+      <p class="sl-empty-hint" th:if="${currentDir != ''}"><a th:href="@{/(dir='')}">查看全部文章</a></p>
+    </div>
+    <section class="sl-grid" th:if="${!page.records.isEmpty()}">
+      <article class="result-card sl-card" th:each="post : ${page.records}">
+        <div class="sl-card-top">
+          <span class="sl-doctype">文章</span>
+          <span class="sl-pdf" th:if="${post.pdf}">PDF</span>
+          <span class="sl-path" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
         </div>
-        <div class="empty" th:if="${page.records.isEmpty()}">
-            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
+        <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+        <p class="sl-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+        <div class="sl-card-meta">
+          <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
+          <span th:text="${post.readingMinutes + ' 分钟阅读'}">8 分钟阅读</span>
         </div>
-        <div class="masonry t-sidebar-left-masonry">
-            <article class="t-sl-left-item" th:each="post : ${page.records}">
-                <div class="t-sl-left-meta">
-                    <time th:text="${post.publishedDate}">2026-01-01</time>
-                    <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                    <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
-                </div>
-                <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
-                <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-            </article>
+        <div class="post-tags sl-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+          <a class="sl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
         </div>
-        <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
-    </main>
+      </article>
+    </section>
+    <nav class="sl-pagination" th:if="${page.pages > 1}" aria-label="分页">
+      <a th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}" rel="prev" aria-label="上一页">← 上一页</a>
+      <span class="sl-page-disabled" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+      <span class="sl-pages">第 <b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span> 页</span>
+      <a th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}" rel="next" aria-label="下一页">下一页 →</a>
+      <span class="sl-page-disabled" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+    </nav>
+  </main>
+  <footer class="sl-footer">
+    <span>© 2026 Roamcattery</span>
+    <span>Built with Spring Boot · Markdown · Coffee</span>
+  </footer>
 </div>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
 </body>
 </html>

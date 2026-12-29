@@ -1,32 +1,50 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.title})}"></head>
-<body class="public-page theme-minimal" th:attr="data-theme=${activeTheme.id}">
-<header class="t-minimal-header">
-    <div class="t-minimal-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+<body class="public-page theme-minimal" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'minimal'}">
+<header class="mi-header">
+    <div class="mi-header-inner">
+        <a class="mi-brand" th:href="@{/}">ROAMCATTERY <sup aria-hidden="true">®</sup></a>
+        <nav aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="mi-search" method="get" th:action="@{/search}" role="search">
+            <input type="search" name="q" placeholder="搜索" aria-label="搜索文章">
+            <button type="submit" aria-label="提交搜索">搜索</button>
+        </form>
     </div>
 </header>
-<main class="t-minimal-main">
-    <article class="t-minimal-article">
-        <p class="t-minimal-eyebrow">ARTICLE</p>
+
+<main class="mi-article-wrap" data-layout="minimal">
+    <article class="mi-article">
+        <p class="mi-eyebrow"><span>ESSAY</span> · <span th:text="${post.readingMinutes} + ' MIN READ'">8 MIN READ</span></p>
         <h1 th:text="${post.title}">文章标题</h1>
-        <div class="post-meta-line">
+        <div class="mi-meta">
             <time th:text="${post.publishedDate}">2026-01-01</time>
-            <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                  th:text="${post.dirPath}">目录</span>
+            <span th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+            <span th:if="${post.pdf}">PDF</span>
+            <span th:text="${post.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
         </div>
-        <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
-           th:text="${post.summary}">摘要</p>
+        <p class="mi-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+        <div class="post-tags mi-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+            <a class="mi-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+        </div>
 
-        <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
         <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-        <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+        <div class="post-body mi-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
-        <p class="back"><a th:href="@{/}">← 返回首页</a></p>
+        <div class="mi-foot">
+            <a th:href="@{/}">← 返回首页</a>
+            <a th:href="@{/tags}">全部标签 →</a>
+        </div>
     </article>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+
+<footer class="mi-footer">
+    <span>© 2026 ROAMCATTERY</span>
+    <span>记录技术与生活</span>
+</footer>
 </body>
 </html>

@@ -1,9 +1,112 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-sidebar-right" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-sidebar-right-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-sidebar-right" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'sidebar-right'}">
+<header class="sr-header">
+  <div class="sr-header-inner">
+    <a class="sr-brand" th:href="@{/}">
+      <span class="sr-paw" aria-hidden="true"></span>
+      <span>Roamcattery<small>流浪猫的笔记本</small></span>
+    </a>
+    <nav class="sr-nav" aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:classappend="${activeTagName != null ? 'active' : ''}" th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+    <form class="sr-search" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索笔记…" aria-label="搜索文章">
+      <button type="submit">搜索</button>
+    </form>
+  </div>
+</header>
+<main class="sr-layout" data-layout="sidebar-right">
+  <section class="sr-main">
+    <div class="sr-intro sr-list-intro">
+      <div>
+        <p class="sr-hello" th:text="${activeTagName != null ? 'TAG · 标签归档' : 'SEARCH · 检索笔记'}">SEARCH · 检索笔记</p>
+        <h1 th:if="${activeTagName != null}" th:text="${'标签：' + activeTagName}">标签：标签名</h1>
+        <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="${'搜索：' + searchQuery}">搜索：关键词</h1>
+        <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
+        <p class="sr-sub" th:if="${activeTagName != null}">以下是与该标签相关的已发布笔记。</p>
+        <p class="sr-sub" th:if="${activeTagName == null}">按标题、摘要、正文或标签检索笔记。</p>
+      </div>
+    </div>
+    <form class="sr-search sr-search-wide" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索笔记…" aria-label="搜索文章">
+      <button type="submit">搜索</button>
+    </form>
+    <div class="sr-empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">
+      <p class="sr-empty-title">请输入关键词开始搜索</p>
+      <p class="sr-empty-hint">可以搜索笔记标题、摘要、正文或标签。</p>
+    </div>
+    <div class="sr-empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">
+      <p class="sr-empty-title">没有找到相关文章</p>
+      <p class="sr-empty-hint">换个关键词试试，或者<a th:href="@{/}">返回全部笔记</a>。</p>
+    </div>
+    <div class="sr-list" th:if="${!page.records.isEmpty()}">
+      <article class="result-card sr-entry" th:each="post : ${page.records}">
+        <div class="sr-date">
+          <b th:text="${post.publishedDay}">28</b>
+          <span><time th:datetime="${post.publishedDate}" th:text="${post.publishedMonth + '月 · ' + post.publishedYear}">12月 · 2026</time></span>
+        </div>
+        <div class="sr-entry-body">
+          <div class="sr-kicker">
+
+            <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}">
+
+              <span th:text="${#strings.replace(post.dirPath, '/', ' / ')}">目录</span>
+
+              <span> / </span>
+
+            </th:block>
+
+            <span>笔记</span>
+
+            <em th:if="${post.pdf}">PDF</em>
+
+          </div>
+          <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+          <p class="sr-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+          <div class="post-tags sr-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+            <a class="sr-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <nav class="sr-pagination" th:if="${page.pages > 1}" aria-label="分页">
+      <th:block th:if="${searchQuery != null}">
+        <a class="sr-prev" th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+        <span class="sr-prev sr-disabled" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="sr-page">第 <b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span> 页</span>
+        <a class="sr-next" th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+        <span class="sr-next sr-disabled" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+      </th:block>
+      <th:block th:if="${searchQuery == null}">
+        <a class="sr-prev" th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+        <span class="sr-prev sr-disabled" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="sr-page">第 <b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span> 页</span>
+        <a class="sr-next" th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+        <span class="sr-next sr-disabled" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+      </th:block>
+    </nav>
+  </section>
+  <aside class="sr-aside" aria-label="侧栏">
+    <section class="sr-card sr-profile">
+      <div class="sr-avatar" aria-hidden="true">猫</div>
+      <h2>流浪猫 / ddlwwc</h2>
+      <p>后端工程师，喜欢把复杂问题讲简单。记录 Java、数据库、系统设计与日常阅读。</p>
+    </section>
+    <section class="sr-card">
+      <h3 class="sr-card-title">快捷入口</h3>
+      <ul class="sr-dirs">
+        <li><a th:href="@{/}"><span>全部笔记</span></a></li>
+        <li><a th:href="@{/tags}"><span>标签索引</span></a></li>
+        <li><a th:href="@{/admin}"><span>管理后台</span></a></li>
+      </ul>
+    </section>
+    <section class="sr-card sr-note"><p>“慢一点写，反而更快抵达。”</p></section>
+  </aside>
+</main>
+<footer class="sr-footer">© 2026 Roamcattery · 在代码与生活之间，留一点空白。</footer>
 </body>
 </html>

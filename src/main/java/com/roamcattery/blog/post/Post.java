@@ -157,4 +157,21 @@ public class Post {
     public String getPublishedDate() {
         return publishedAt == null ? "" : publishedAt.format(DATE_FORMAT);
     }
+
+    public String getPublishedYear() {
+        return publishedAt == null ? "" : String.format("%04d", publishedAt.getYear());
+    }
+
+    public String getPublishedMonth() {
+        return publishedAt == null ? "" : String.format("%02d", publishedAt.getMonthValue());
+    }
+
+    public String getPublishedDay() {
+        return publishedAt == null ? "" : String.format("%02d", publishedAt.getDayOfMonth());
+    }
+
+    public int getReadingMinutes() {
+        int length = contentText == null ? 0 : contentText.length();
+        return Math.max(1, (int) Math.ceil(length / 400.0));
+    }
 }

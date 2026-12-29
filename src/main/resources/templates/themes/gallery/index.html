@@ -1,45 +1,88 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('首页')}"></head>
-<body class="public-page theme-gallery" th:attr="data-theme=${activeTheme.id}">
-<header class="t-gallery-header">
-    <div class="t-gallery-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
-    </div>
+<body class="public-page theme-gallery" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'gallery'}">
+<div class="g-glow g-glow-a" aria-hidden="true"></div>
+<div class="g-glow g-glow-b" aria-hidden="true"></div>
+<header class="g-header">
+  <div class="g-nav">
+    <a class="g-brand" th:href="@{/}"><span class="g-mark" aria-hidden="true">R</span>Roamcattery</a>
+    <nav aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+    <form class="g-search" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" placeholder="搜索作品或笔记…" aria-label="搜索文章">
+      <button type="submit" aria-label="搜索文章" title="搜索">⌕</button>
+    </form>
+  </div>
 </header>
-<main class="t-gallery-main">
-    <section class="t-gallery-hero">
-        <p class="t-gallery-kicker">GALLERY</p>
-        <h1>随想与记录</h1>
-        <p>关于技术、生活与猫的一些笔记。</p>
-    </section>
-    <th:block th:replace="~{fragments :: dirChips(${dirTree}, ${currentDir})}"></th:block>
-        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
-            当前目录：<code th:text="${currentDir}">posts</code>
-        </div>
-        <div class="empty" th:if="${page.records.isEmpty()}">
-            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
-        </div>
-    <div class="masonry t-gallery-masonry">
-        <th:block th:each="post, iter : ${page.records}">
-            <article class="t-gallery-card">
-                <div class="t-gallery-card-top">
-                    <span class="t-gallery-index" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
-                    <time th:text="${post.publishedDate}">2026-01-01</time>
-                </div>
-                <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
-                <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-                <div class="t-gallery-meta">
-                    <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                    <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
-                </div>
-            </article>
-        </th:block>
+<main class="g-wrap" data-layout="gallery">
+  <section class="g-hero">
+    <p class="g-eyebrow">PORTFOLIO · NOTES · 2026</p>
+    <h1>把想法做成<br><span>看得见的作品。</span></h1>
+    <p class="g-sub">关于 Java、系统设计、算法与生活的个人作品集。10 套主题，一次完整的表达实验。</p>
+    <div class="g-hero-meta">
+      <span><strong th:text="${totalPublished}">0</strong> 篇作品</span>
+      <span><strong th:text="${totalDirectories != null ? totalDirectories : (dirTree != null ? dirTree.size() : 0)}">0</strong> 个目录</span>
     </div>
-    <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
+  </section>
+
+  <nav class="g-filters" aria-label="目录筛选">
+    <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">
+      全部<span class="g-count" th:text="${totalPublished}">0</span>
+    </a>
+    <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path} ? 'active'">
+      <span th:text="${node.name}">目录</span><span class="g-count" th:text="${node.totalCount}">0</span>
+    </a>
+    <span class="g-filters-empty" th:if="${dirTree == null or dirTree.isEmpty()}">暂无目录</span>
+  </nav>
+  <div class="g-current" th:if="${!currentDir.isEmpty()}">
+    当前目录：<code th:text="${currentDir}">目录</code>
+  </div>
+
+  <div class="g-empty" th:if="${page.records.isEmpty()}">
+    <span class="g-empty-mark" aria-hidden="true">∅</span>
+    <p th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</p>
+    <a class="g-empty-link" th:if="${!currentDir.isEmpty()}" th:href="@{/}">返回全部作品</a>
+  </div>
+
+  <section class="g-masonry masonry t-gallery-masonry" th:if="${!page.records.isEmpty()}" aria-label="作品列表">
+    <article class="result-card g-card" th:each="post, iter : ${page.records}"
+             th:with="dirPath=${post.dirPath != null ? post.dirPath : ''}">
+      <div class="g-cover" th:classappend="|g${iter.index % 5}|">
+        <span class="g-num" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
+        <span class="g-cat" th:text="${dirPath.isEmpty() ? '随笔' : dirPath.substring(dirPath.lastIndexOf('/') + 1)}">随笔</span>
+      </div>
+      <div class="g-body">
+        <div class="g-meta">
+          <time th:text="${post.publishedDate}">2026.12.28</time>
+          <span aria-hidden="true">·</span>
+          <span th:text="${post.readingMinutes} + ' 分钟'">8 分钟</span>
+          <span class="g-dir" th:if="${!dirPath.isEmpty()}" th:text="${dirPath}">目录</span>
+          <span class="g-pdf" th:if="${post.pdf}">PDF</span>
+        </div>
+        <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+        <p class="g-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+        <div class="post-tags g-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+          <a class="g-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <nav class="g-pagination" aria-label="分页" th:if="${page.pages > 1}">
+    <a class="g-btn" th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}" rel="prev" aria-label="上一页">← 上一页</a>
+    <span class="g-btn off" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+    <span class="g-page"><span th:text="${#numbers.formatInteger(page.current, 2)}">01</span> <i>/ <span th:text="${#numbers.formatInteger(page.pages, 2)}">56</span></i></span>
+    <a class="g-btn" th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}" rel="next" aria-label="下一页">下一页 →</a>
+    <span class="g-btn off" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+  </nav>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+<footer class="g-footer">
+  <span>© 2026 Roamcattery</span>
+  <span>Designed with CSS only · No images</span>
+</footer>
 </body>
 </html>

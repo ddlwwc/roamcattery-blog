@@ -1,37 +1,71 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.title})}"></head>
-<body class="public-page theme-terminal" th:attr="data-theme=${activeTheme.id}">
-<header class="t-terminal-bar">
-    <span class="t-terminal-prompt">guest@roamcattery:~$</span>
-    <a class="brand" th:href="@{/}">./home</a>
-    <th:block th:replace="~{fragments :: siteNav}"></th:block>
-</header>
-<main class="t-terminal-main">
-    <div class="t-terminal-window">
-        <div class="t-terminal-window-bar">
-            <span th:text="'cat ' + ${post.title}">cat post.md</span>
-        </div>
-        <article class="t-terminal-article">
-            <h1 th:text="${post.title}">文章标题</h1>
-            <div class="post-meta-line">
-                <time th:text="${post.publishedDate}">2026-01-01</time>
-                <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                      th:text="${post.dirPath}">目录</span>
+<body class="public-page theme-terminal" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'terminal'}">
+<div class="tm-window">
+    <header class="tm-titlebar">
+        <div class="tm-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <a class="tm-brand" th:href="@{/}">Roamcattery</a>
+        <nav class="tm-tabs" aria-label="页面标签">
+            <a th:href="@{/}">index.md</a>
+            <span class="active" aria-current="page">post.md</span>
+            <a th:href="@{/tags}">tags</a>
+        </nav>
+        <div class="tm-title-cmd">vim — post.md</div>
+    </header>
+    <div class="tm-body">
+        <aside class="tm-side" aria-label="文件树">
+            <div class="tm-side-head">EXPLORER</div>
+            <div class="tm-repo">▾ ROAMCATTERY</div>
+            <ul class="tm-tree">
+                <li><a th:href="@{/}"><span class="tm-folder">index.md</span></a></li>
+                <li><span class="tm-folder">▾ <span th:text="${post.dirPath != null and !post.dirPath.isEmpty() ? post.dirPath : 'root'}">root</span></span></li>
+                <li class="active"><span th:text="${'post-' + post.id + '.md'}">post.md</span></li>
+            </ul>
+            <div class="tm-side-foot"><span class="tm-green" aria-hidden="true">●</span> modified</div>
+        </aside>
+        <main class="tm-main tm-doc" data-layout="terminal">
+            <div class="tm-topbar">
+                <span class="tm-path">~/roamcattery<span th:if="${post.dirPath != null and !post.dirPath.isEmpty()}">/<span th:text="${post.dirPath}">Java</span></span> <b>/</b> post.md</span>
+                <nav class="tm-topnav" aria-label="主导航">
+                    <a th:href="@{/}">首页</a>
+                    <a th:href="@{/tags}">标签</a>
+                    <a th:href="@{/admin}">管理</a>
+                </nav>
+                <form class="tm-cmdsearch" method="get" th:action="@{/search}" role="search">
+                    <span class="tm-cmd-prompt" aria-hidden="true">$</span>
+                    <input type="search" name="q" placeholder="grep -r '关键词' ." aria-label="搜索文章">
+                    <button type="submit" class="tm-cmd-submit">搜索 <span aria-hidden="true">↵</span></button>
+                </form>
             </div>
-            <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
-               th:text="${post.summary}">摘要</p>
+            <div class="tm-editor">
+                <div class="tm-gutter" aria-hidden="true">
+                    <span th:each="n : ${#numbers.sequence(1, 24)}" th:text="${n}">1</span>
+                </div>
+                <article class="tm-editor-content">
+                    <div class="tm-edit-meta">
+                        <span class="tm-tagline" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${'# ' + post.dirPath}"># Java / 并发</span>
+                        <span class="tm-edit-date"><time th:text="${post.publishedDate}">2026-12-28</time> · <span th:text="${post.readingMinutes}">8</span> min read</span>
+                        <span class="tm-pdf-flag" th:if="${post.pdf}">PDF</span>
+                    </div>
+                    <h1><span class="tm-hash" aria-hidden="true"># </span><span th:text="${post.title}">文章标题</span></h1>
+                    <p class="tm-deck" th:if="${post.summary != null and !post.summary.isBlank()}">&gt; <span th:text="${post.summary}">摘要</span></p>
+                    <div class="post-tags tm-edittags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                        <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${'#' + tag.name}">#标签</a>
+                    </div>
 
-            <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-            <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-            <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+                    <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+                    <div class="post-body tm-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 
-            <p class="back"><a th:href="@{/}">← 返回首页</a></p>
-        </article>
+                    <p class="tm-back">$ cd .. <a th:href="@{/}">← 返回文件列表</a></p>
+                </article>
+            </div>
+        </main>
     </div>
-</main>
-<footer class="site-footer">
-    <div class="container">guest@roamcattery:~$ echo "© 2026 Roamcattery · 记录技术与生活"</div>
-</footer>
+    <footer class="tm-statusbar">
+        <span>main*</span><span>UTF-8</span><span>Markdown</span>
+        <span class="tm-right">Ln 1, Col 1 · Roamcattery © 2026</span>
+    </footer>
+</div>
 </body>
 </html>

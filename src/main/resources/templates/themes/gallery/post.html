@@ -1,34 +1,53 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.title})}"></head>
-<body class="public-page theme-gallery" th:attr="data-theme=${activeTheme.id}">
-<header class="t-gallery-header">
-    <div class="t-gallery-top">
-        <a class="brand" th:href="@{/}">Roamcattery</a>
-        <th:block th:replace="~{fragments :: siteNav}"></th:block>
-    </div>
+<body class="public-page theme-gallery" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'gallery'}">
+<div class="g-glow g-glow-a" aria-hidden="true"></div>
+<div class="g-glow g-glow-b" aria-hidden="true"></div>
+<header class="g-header">
+  <div class="g-nav">
+    <a class="g-brand" th:href="@{/}"><span class="g-mark" aria-hidden="true">R</span>Roamcattery</a>
+    <nav aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+    <form class="g-search" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" placeholder="搜索作品或笔记…" aria-label="搜索文章">
+      <button type="submit" aria-label="搜索文章" title="搜索">⌕</button>
+    </form>
+  </div>
 </header>
-<main class="t-gallery-main">
-    <article class="t-gallery-article">
-        <div class="t-gallery-article-head">
-            <p class="t-gallery-kicker">ARTICLE</p>
-            <h1 th:text="${post.title}">文章标题</h1>
-            <div class="post-meta-line">
-                <time th:text="${post.publishedDate}">2026-01-01</time>
-                <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                      th:text="${post.dirPath}">目录</span>
-            </div>
-            <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
-               th:text="${post.summary}">摘要</p>
-        </div>
-        <div class="t-gallery-article-body">
-            <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-            <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-            <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
-            <p class="back"><a th:href="@{/}">← 返回首页</a></p>
-        </div>
-    </article>
+<main class="g-post-wrap" data-layout="gallery">
+  <div class="g-post-hero" th:classappend="|g${post.id % 5}|">
+    <div class="g-post-hero-inner">
+      <span class="g-chip" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+      <span class="g-chip" th:if="${post.dirPath == null or post.dirPath.isEmpty()}">随笔</span>
+      <h1 th:text="${post.title}">文章标题</h1>
+      <div class="g-post-meta">
+        <time th:text="${post.publishedDate}">2026.12.28</time>
+        <span aria-hidden="true">·</span>
+        <span th:text="${post.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
+        <span class="g-pdf" th:if="${post.pdf}">PDF</span>
+      </div>
+      <div class="post-tags g-post-tagrow" th:if="${post.tags != null and !post.tags.isEmpty()}">
+        <a class="g-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+      </div>
+    </div>
+  </div>
+  <article class="g-panel">
+    <p class="g-panel-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+    <div class="post-body g-panel-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+    <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+    <div class="g-post-foot">
+      <a th:href="@{/}">← 返回画廊</a>
+      <a th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:href="@{/(dir=${post.dirPath})}" th:text="'同目录作品：' + ${post.dirPath} + ' →'">同目录作品</a>
+    </div>
+  </article>
 </main>
-<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+<footer class="g-footer">
+  <span>© 2026 Roamcattery</span>
+  <span>Designed with CSS only · No images</span>
+</footer>
 </body>
 </html>

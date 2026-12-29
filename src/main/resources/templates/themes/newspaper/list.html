@@ -1,9 +1,92 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-newspaper" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-newspaper-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-newspaper" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'newspaper'}">
+<header class="np-header">
+    <div class="np-strip">
+        <span>VOL. XII · NO. 48</span>
+        <span>独立 · 非商业 · 个人写作</span>
+        <span>记录技术与生活</span>
+    </div>
+    <div class="np-masthead">
+        <span class="np-orn" aria-hidden="true">❦</span>
+        <a th:href="@{/}">The Roamcattery</a>
+        <span class="np-orn" aria-hidden="true">❦</span>
+    </div>
+    <div class="np-navrow">
+        <nav aria-label="主导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+        <form class="np-search" role="search" method="get" th:action="@{/search}">
+            <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="检索往期文章…" aria-label="搜索文章">
+            <button type="submit">检索</button>
+        </form>
+    </div>
+</header>
+<main class="np-list-wrap" data-layout="newspaper">
+    <section class="np-list-head">
+        <span class="np-stamp" th:text="${activeTagName != null} ? '标签' : '检索'">检索</span>
+        <p class="np-kicker center" th:text="${activeTagName != null} ? 'TAG ARCHIVE' : 'SEARCH DESK'">SEARCH DESK</p>
+        <h1 class="np-list-title">
+            <th:block th:if="${activeTagName != null}" th:text="'标签：' + ${activeTagName}">标签：标签名</th:block>
+            <th:block th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="'搜索：' + ${searchQuery}">搜索：关键词</th:block>
+            <th:block th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</th:block>
+        </h1>
+        <form class="np-search np-search-lg" role="search" method="get" th:action="@{/search}">
+            <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="检索往期文章…" aria-label="搜索文章">
+            <button type="submit">检索</button>
+        </form>
+    </section>
+
+    <div class="np-empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">
+        <p class="np-empty-mark" aria-hidden="true">❦</p>
+        <p class="np-empty-text">请输入关键词开始搜索。</p>
+    </div>
+    <div class="np-empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">
+        <p class="np-empty-mark" aria-hidden="true">❦</p>
+        <p class="np-empty-text">没有找到相关文章。</p>
+    </div>
+
+    <div class="np-grid np-list-grid masonry t-newspaper-masonry" th:classappend="${page.records.isEmpty()} ? 'np-grid-empty'">
+        <article class="result-card np-card discovery-card" th:each="post, postStat : ${page.records}" th:classappend="${postStat.first} ? 'np-lead'">
+            <p class="np-kicker">
+                <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">后端</span><span aria-hidden="true"> · </span></th:block>
+                <time th:text="${post.publishedDate}">2026-12-28</time>
+            </p>
+            <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
+            <p class="np-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+            <div class="np-meta">
+                <span th:text="${post.readingMinutes} + ' 分钟阅读'">5 分钟阅读</span>
+                <span class="np-pdf" th:if="${post.pdf}">PDF</span>
+            </div>
+            <div class="post-tags np-card-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+                <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+            </div>
+        </article>
+    </div>
+
+    <nav class="np-pagination" th:if="${page.pages > 1}" aria-label="分页导航">
+        <th:block th:if="${searchQuery != null}">
+            <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+            <span class="np-page-disabled" th:unless="${page.current > 1}" aria-disabled="true">← 上一页</span>
+            <span class="np-edition" th:text="'第 ' + ${page.current} + ' 版 / 共 ' + ${page.pages} + ' 版'">第 1 版 / 共 1 版</span>
+            <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+            <span class="np-page-disabled" th:unless="${page.current < page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+        <th:block th:if="${searchQuery == null}">
+            <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+            <span class="np-page-disabled" th:unless="${page.current > 1}" aria-disabled="true">← 上一页</span>
+            <span class="np-edition" th:text="'第 ' + ${page.current} + ' 版 / 共 ' + ${page.pages} + ' 版'">第 1 版 / 共 1 版</span>
+            <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+            <span class="np-page-disabled" th:unless="${page.current < page.pages}" aria-disabled="true">下一页 →</span>
+        </th:block>
+    </nav>
+</main>
+<footer class="np-footer">
+    <span>THE ROAMCATTERY · 记录技术与生活</span>
+    <span>© 2026 · 印刷于浏览器</span>
+</footer>
 </body>
 </html>

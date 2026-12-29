@@ -8,11 +8,11 @@
     <link rel="stylesheet" th:href="@{/css/themes/{id}.css(id=${activeTheme != null ? activeTheme.id : 'classic'})}">
 </head>
 <body>
-<nav th:fragment="siteNav" class="site-nav">
+<nav th:fragment="siteNav" class="site-nav" aria-label="主导航">
     <a th:href="@{/}">首页</a>
     <a th:href="@{/tags}">标签</a>
     <a th:href="@{/admin}">管理</a>
-    <form th:if="${currentUrl == null or !currentUrl.startsWith('/admin')}" class="nav-search"
+    <form th:if="${currentUrl == null or !currentUrl.startsWith('/admin')}" class="nav-search" role="search"
           method="get" th:action="@{/search}">
         <input type="search" name="q" placeholder="搜索文章..." aria-label="搜索文章">
         <button type="submit">搜索</button>
@@ -30,48 +30,6 @@
     <div class="container">© 2026 Roamcattery · 记录技术与生活</div>
 </footer>
 
-<nav th:fragment="pagination(page, currentDir)" class="pagination" th:if="${page.pages > 1}">
-    <a th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}">← 上一页</a>
-    <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
-    <a th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}">下一页 →</a>
-</nav>
-
-<nav th:fragment="discoveryPagination(page, searchQuery, activeTagName)" class="pagination" th:if="${page.pages > 1}">
-    <th:block th:if="${searchQuery != null}">
-        <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}">← 上一页</a>
-        <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
-        <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}">下一页 →</a>
-    </th:block>
-    <th:block th:if="${searchQuery == null}">
-        <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}">← 上一页</a>
-        <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
-        <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}">下一页 →</a>
-    </th:block>
-</nav>
-
-<ul th:fragment="dirTreeList(dirTree, currentDir)" class="dir-tree">
-    <li>
-        <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">
-            全部文章 <span class="count" th:text="${totalPublished}">0</span>
-        </a>
-    </li>
-    <li th:each="node : ${dirTree}">
-        <a th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path} ? 'active'"
-           th:style="'--depth:' + ${node.depth}">
-            <span th:text="${node.name}">目录</span>
-            <span class="count" th:text="${node.totalCount}">0</span>
-        </a>
-    </li>
-</ul>
-
-<nav th:fragment="dirChips(dirTree, currentDir)" class="dir-chips" th:if="${!dirTree.isEmpty()}">
-    <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">全部</a>
-    <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}"
-       th:classappend="${currentDir == node.path} ? 'active'">
-        <span th:text="${node.name}">目录</span><span class="count" th:text="${node.totalCount}">0</span>
-    </a>
-</nav>
-
 <div th:fragment="postTags(post)" class="post-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
     <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
 </div>
@@ -82,39 +40,5 @@
         <a th:href="@{/files/{id}(id=${post.id})}" target="_blank" rel="noopener">在新标签页打开 / 下载 PDF</a>
     </p>
 </div>
-
-<footer th:fragment="themeFooter" class="site-footer">
-    <div class="container">© 2026 Roamcattery · 记录技术与生活</div>
-</footer>
-<main th:fragment="discoveryList(page, searchQuery, activeTagName, cardClass)" class="container wide">
-    <section class="discovery-head">
-        <p class="discovery-kicker" th:if="${activeTagName != null}">TAG</p>
-        <p class="discovery-kicker" th:if="${activeTagName == null}">SEARCH</p>
-        <h1 th:if="${activeTagName != null}" th:text="'标签：' + ${activeTagName}">标签</h1>
-        <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="'搜索：' + ${searchQuery}">搜索</h1>
-        <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
-        <form class="search-form" method="get" th:action="@{/search}">
-            <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}"
-                   placeholder="搜索标题、摘要、正文或标签" aria-label="搜索关键词">
-            <button type="submit" class="button">搜索</button>
-        </form>
-    </section>
-    <div class="empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">请输入关键词开始搜索。</div>
-    <div class="empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">没有找到相关文章。</div>
-    <div class="masonry discovery-masonry" th:if="${!page.records.isEmpty()}">
-        <article th:class="${cardClass}" th:each="post : ${page.records}">
-            <div class="discovery-meta">
-                <time th:text="${post.publishedDate}">2026-01-01</time>
-                <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
-            </div>
-            <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
-            <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
-            <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
-        </article>
-    </div>
-    <th:block th:replace="~{fragments :: discoveryPagination(${page}, ${searchQuery}, ${activeTagName})}"></th:block>
-</main>
-
 </body>
 </html>

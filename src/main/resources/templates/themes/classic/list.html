@@ -1,9 +1,104 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('文章列表')}"></head>
-<body class="public-page theme-classic" th:attr="data-theme=${activeTheme.id}">
-<header th:replace="~{fragments :: header}"></header>
-<th:block th:replace="~{fragments :: discoveryList(${page}, ${searchQuery}, ${activeTagName}, 'discovery-card t-classic-list-card')}"></th:block>
-<footer th:replace="~{fragments :: themeFooter}"></footer>
+<body class="public-page theme-classic" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'classic'}">
+<header class="cl-header compact">
+  <div class="cl-topline">
+    <span>VOL. 2026 · 技术札记</span>
+    <span>个人知识库 · 持续更新</span>
+    <span>ROAMCATTERY</span>
+  </div>
+  <div class="cl-navrow">
+    <a class="cl-brand small" th:href="@{/}">Roamcattery</a>
+    <nav aria-label="主导航">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/tags}">标签</a>
+      <a th:href="@{/admin}">管理</a>
+    </nav>
+    <form class="cl-search" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索文章…" aria-label="搜索文章">
+      <button type="submit">检索</button>
+    </form>
+  </div>
+</header>
+<main class="cl-wrap" data-layout="classic">
+  <section class="cl-hero cl-discovery-hero">
+    <div class="cl-hero-kicker" th:text="${activeTagName != null ? 'TAG ARCHIVE' : 'SEARCH INDEX'}">SEARCH INDEX</div>
+    <h1 th:if="${activeTagName != null}" th:text="${'标签：' + activeTagName}">标签：标签名</h1>
+    <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="${'搜索：' + searchQuery}">搜索：关键词</h1>
+    <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
+    <p th:if="${activeTagName != null}">以下是与该标签相关的已发布文章。</p>
+    <p th:if="${activeTagName == null}">在标题、摘要、正文或标签中查找文章。</p>
+    <form class="cl-search cl-search-lg" method="get" th:action="@{/search}" role="search">
+      <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索标题、摘要或正文…" aria-label="搜索文章">
+      <button type="submit">检索</button>
+    </form>
+  </section>
+  <section class="cl-content cl-list-content">
+    <div class="cl-section-head">
+      <h2 th:text="${activeTagName != null ? '标签归档' : (searchQuery != null and !searchQuery.isEmpty() ? '检索结果' : '文章检索')}">检索结果</h2>
+      <span th:if="${!page.records.isEmpty()}" th:text="${'共 ' + page.records.size() + ' 篇 · 第 ' + page.current + ' / ' + page.pages + ' 页'}">共 0 篇</span>
+    </div>
+    <div class="cl-empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">
+      <p class="cl-empty-title">请输入关键词开始搜索</p>
+      <p class="cl-empty-hint">可以搜索文章标题、摘要、正文或标签。</p>
+    </div>
+    <div class="cl-empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">
+      <p class="cl-empty-title">没有找到相关文章</p>
+      <p class="cl-empty-hint">换个关键词试试，或<a th:href="@{/}">返回全部文章</a>。</p>
+    </div>
+    <div class="cl-list" th:if="${!page.records.isEmpty()}">
+      <article class="result-card cl-entry" th:each="post, postStat : ${page.records}">
+        <div class="cl-num" th:text="${#numbers.formatInteger(postStat.count, 2)}">01</div>
+        <div class="cl-main">
+          <div class="cl-kicker">
+
+            <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}">
+
+              <span th:text="${#strings.replace(post.dirPath, '/', ' / ')}">目录</span>
+
+              <span>·</span>
+
+            </th:block>
+
+            <span>文章</span>
+
+          </div>
+          <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
+          <p class="cl-summary" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+          <div class="post-tags cl-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
+            <a class="cl-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
+          </div>
+        </div>
+        <div class="cl-side">
+          <time th:datetime="${post.publishedDate}" th:text="${post.publishedYear + '.' + post.publishedMonth + '.' + post.publishedDay}">2026.12.28</time>
+          <span class="cl-pdf" th:if="${post.pdf}">PDF</span>
+          <span class="cl-dot" th:if="${!post.pdf}"></span>
+        </div>
+      </article>
+    </div>
+    <nav class="cl-pagination" th:if="${page.pages > 1}" aria-label="分页">
+      <th:block th:if="${searchQuery != null}">
+        <a th:if="${page.current > 1}" th:href="@{/search(q=${searchQuery}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+        <span class="cl-disabled" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="cl-page-info">第 <b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span> 页</span>
+        <a th:if="${page.current < page.pages}" th:href="@{/search(q=${searchQuery}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+        <span class="cl-disabled" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+      </th:block>
+      <th:block th:if="${searchQuery == null}">
+        <a th:if="${page.current > 1}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current - 1})}" rel="prev" aria-label="上一页">← 上一页</a>
+        <span class="cl-disabled" th:if="${page.current <= 1}" aria-disabled="true">← 上一页</span>
+        <span class="cl-page-info">第 <b th:text="${page.current}">1</b> / <span th:text="${page.pages}">1</span> 页</span>
+        <a th:if="${page.current < page.pages}" th:href="@{/tags/{name}(name=${activeTagName}, page=${page.current + 1})}" rel="next" aria-label="下一页">下一页 →</a>
+        <span class="cl-disabled" th:if="${page.current >= page.pages}" aria-disabled="true">下一页 →</span>
+      </th:block>
+    </nav>
+  </section>
+</main>
+<footer class="cl-footer">
+  <div class="cl-footer-rule"></div>
+  <p>ROAMCATTERY · 独立写作与长期主义</p>
+  <p>© 2026 Roamcattery · 记录技术与生活</p>
+</footer>
 </body>
 </html>
