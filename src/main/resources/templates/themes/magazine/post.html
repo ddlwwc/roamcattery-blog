@@ -24,6 +24,7 @@
                   th:text="${post.dirPath}">目录</span>
         </div>
 
+        <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
         <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
         <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 

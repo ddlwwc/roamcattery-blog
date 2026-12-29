@@ -16,12 +16,10 @@ public class ThemeModelAdvice {
 
     @ModelAttribute
     public void addThemeAttributes(HttpServletRequest request, Model model) {
-        String visitorThemeId = themeService.visitorThemeId(request);
-        ThemeDefinition activeTheme = themeService.activeTheme(request);
+        ThemeDefinition siteTheme = themeService.siteTheme();
         model.addAttribute("themes", ThemeCatalog.all());
-        model.addAttribute("activeTheme", activeTheme);
-        model.addAttribute("visitorThemeId", visitorThemeId);
-        model.addAttribute("defaultTheme", themeService.defaultTheme());
+        model.addAttribute("activeTheme", siteTheme);
+        model.addAttribute("siteTheme", siteTheme);
 
         String uri = request.getRequestURI();
         String query = request.getQueryString();

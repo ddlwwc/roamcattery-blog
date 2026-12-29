@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('标签管理')}"></head>
+<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container wide">
+    <div class="admin-bar">
+        <h1>标签管理</h1>
+        <div class="admin-actions">
+            <a class="button ghost" th:href="@{/admin}">← 返回文章管理</a>
+            <a class="button ghost" th:href="@{/admin/directories}">目录管理</a>
+        </div>
+    </div>
+
+    <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
+    <div class="error" th:if="${errors != null and !errors.isEmpty()}">
+        <ul>
+            <li th:each="e : ${errors}" th:text="${e}">错误</li>
+        </ul>
+    </div>
+
+    <p class="hint">标签名去首尾空格、忽略大小写唯一，最长 30 字。重命名会同步更新所有文章关联；删除只解除文章关联，不删除文章。</p>
+
+    <div class="empty" th:if="${tagCounts == null or tagCounts.isEmpty()}">还没有任何标签，可以在文章编辑页或文章列表批量打标签。</div>
+
+    <table class="admin-table" th:if="${tagCounts != null and !tagCounts.isEmpty()}">
+        <thead>
+        <tr>
+            <th>标签名称</th>
+            <th>关联文章数</th>
+            <th>操作</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${tagCounts}">
+            <td>
+                <form method="post" th:action="@{/admin/tags/{id}/rename(id=${t.id})}" class="tag-rename-form">
+                    <input type="text" name="name" th:value="${t.name}" maxlength="30" required aria-label="标签名称">
+                    <button type="submit" class="button ghost">重命名</button>
+                </form>
+            </td>
+            <td>
+                <a th:href="@{/tags/{name}(name=${t.name})}" th:text="${t.postCount}">0</a>
+            </td>
+            <td>
+                <form method="post" th:action="@{/admin/tags/{id}/delete(id=${t.id})}" class="inline"
+                      onsubmit="return confirm('确定删除这个标签？只会解除文章关联，不会删除文章。')">
+                    <button type="submit" class="link danger">删除</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -267,3 +267,12 @@ body.theme-newspaper .dir-chips a.active {
         font-size: 1.65rem;
     }
 }
+
+.theme-newspaper .t-newspaper-masonry,
+.theme-newspaper .discovery-masonry {
+    column-width: 250px;
+}
+
+.theme-newspaper .t-newspaper-list-card {
+    border-radius: 0; border-top: 2px solid var(--text); font-family: var(--font-body);
+}

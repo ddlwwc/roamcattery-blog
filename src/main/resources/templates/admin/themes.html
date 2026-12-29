@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('主题管理')}"></head>
+<head th:replace="~{fragments :: head('站点主题')}"></head>
 <body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
 <header th:replace="~{fragments :: header}"></header>
 <main class="container wide">
     <div class="admin-bar">
-        <h1>管理默认主题</h1>
+        <h1>管理站点主题</h1>
         <div class="admin-actions">
             <a class="button ghost" th:href="@{/admin}">← 返回文章管理</a>
         </div>
@@ -19,21 +19,21 @@
     </div>
 
     <p class="hint theme-current-banner">
-        当前默认主题：<strong th:text="${defaultTheme.name}">经典文档</strong>
-        （<code th:text="${defaultTheme.id}">classic</code>）。
-        访客如果已选择个人主题，仍优先显示个人主题；未选择或新访客使用默认主题。
+        当前站点主题：<strong th:text="${siteTheme.name}">经典文档</strong>
+        （<code th:text="${siteTheme.id}">classic</code>）。
+        站点主题由管理端统一设置，所有访客与后台页面都使用同一主题。
     </p>
 
     <div class="theme-grid">
         <th:block th:each="t : ${themes}">
         <article class="theme-card"
-                 th:classappend="${defaultTheme != null and defaultTheme.id == t.id} ? 'is-current'">
+                 th:classappend="${siteTheme != null and siteTheme.id == t.id} ? 'is-current'">
             <div class="theme-card-head">
                 <div>
                     <h2 class="theme-card-title" th:text="${t.name}">主题名称</h2>
                     <div class="theme-card-id" th:text="${t.id}">theme-id</div>
                 </div>
-                <span class="theme-current-tag" th:if="${defaultTheme != null and defaultTheme.id == t.id}">当前默认</span>
+                <span class="theme-current-tag" th:if="${siteTheme != null and siteTheme.id == t.id}">当前站点主题</span>
             </div>
             <p class="theme-desc" th:text="${t.description}">主题描述</p>
             <p class="theme-layout" th:text="${t.layout}">布局特点</p>
@@ -45,8 +45,8 @@
                 <form method="post" th:action="@{/admin/themes}">
                     <input type="hidden" name="theme" th:value="${t.id}">
                     <button type="submit" class="button"
-                            th:disabled="${defaultTheme != null and defaultTheme.id == t.id}"
-                            th:text="${defaultTheme != null and defaultTheme.id == t.id} ? '当前默认主题' : '设为默认主题'">设为默认主题</button>
+                            th:disabled="${siteTheme != null and siteTheme.id == t.id}"
+                            th:text="${siteTheme != null and siteTheme.id == t.id} ? '当前站点主题' : '设为站点主题'">设为站点主题</button>
                 </form>
             </div>
         </article>

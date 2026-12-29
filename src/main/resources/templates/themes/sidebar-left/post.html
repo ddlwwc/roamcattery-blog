@@ -28,6 +28,7 @@
             <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
                th:text="${post.summary}">摘要</p>
 
+            <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
             <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
             <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
 

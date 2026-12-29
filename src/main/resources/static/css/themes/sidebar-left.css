@@ -234,3 +234,12 @@ body.theme-sidebar-left {
         position: static;
     }
 }
+
+.theme-sidebar-left .t-sidebar-left-masonry,
+.theme-sidebar-left .discovery-masonry {
+    column-width: 240px;
+}
+
+.theme-sidebar-left .t-sidebar-left-list-card {
+    border-left: 4px solid var(--accent); border-radius: 12px;
+}

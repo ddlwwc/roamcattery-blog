@@ -15,13 +15,13 @@
         <p>关于技术、生活与猫的一些笔记。</p>
     </section>
     <th:block th:replace="~{fragments :: dirChips(${dirTree}, ${currentDir})}"></th:block>
-    <div class="dir-current" th:if="${!currentDir.isEmpty()}">
-        当前目录：<code th:text="${currentDir}">posts</code>
-    </div>
-    <div class="empty" th:if="${page.records.isEmpty()}">
-        <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
-    </div>
-    <div class="t-gallery-grid">
+        <div class="dir-current" th:if="${!currentDir.isEmpty()}">
+            当前目录：<code th:text="${currentDir}">posts</code>
+        </div>
+        <div class="empty" th:if="${page.records.isEmpty()}">
+            <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
+        </div>
+    <div class="masonry t-gallery-masonry">
         <th:block th:each="post, iter : ${page.records}">
             <article class="t-gallery-card">
                 <div class="t-gallery-card-top">
@@ -29,11 +29,11 @@
                     <time th:text="${post.publishedDate}">2026-01-01</time>
                 </div>
                 <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
+                <th:block th:replace="~{fragments :: postTags(${post})}"></th:block>
                 <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
                 <div class="t-gallery-meta">
                     <span class="badge pdf" th:if="${post.pdf}">PDF</span>
-                    <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
-                          th:text="${post.dirPath}">目录</span>
+                    <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
                 </div>
             </article>
         </th:block>

@@ -1,10 +1,13 @@
 package com.roamcattery.blog.post;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.roamcattery.blog.config.JwtService;
 import com.roamcattery.blog.render.MarkdownRenderer;
 import com.roamcattery.blog.theme.ThemeService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -27,42 +30,93 @@ public class PostController {
     private final FileStorageService fileStorageService;
     private final JwtService jwtService;
     private final ThemeService themeService;
+    private final TagService tagService;
     private final int pageSize;
 
     public PostController(PostService postService, MarkdownRenderer markdownRenderer,
                           FileStorageService fileStorageService, JwtService jwtService,
-                          ThemeService themeService,
-                          @Value("${blog.page-size:10}") int pageSize) {
+                          ThemeService themeService, TagService tagService,
+                          @Value("${blog.page-size:12}") int pageSize) {
         this.postService = postService;
         this.markdownRenderer = markdownRenderer;
         this.fileStorageService = fileStorageService;
         this.jwtService = jwtService;
         this.themeService = themeService;
+        this.tagService = tagService;
         this.pageSize = pageSize;
     }
 
     @GetMapping("/")
     public String index(@RequestParam(defaultValue = "1") long page,
                         @RequestParam(defaultValue = "") String dir,
-                        HttpServletRequest request,
                         Model model) {
         String currentDir = normalizeDir(dir);
-        model.addAttribute("page", postService.pagePublished(Math.max(1, page), pageSize, currentDir));
+        IPage<Post> result = postService.pagePublished(Math.max(1, page), pageSize, currentDir);
+        tagService.fillTags(result.getRecords());
+        model.addAttribute("page", result);
         model.addAttribute("currentDir", currentDir);
         model.addAttribute("dirTree", DirTree.flatten(postService.publishedDirCounts()));
         model.addAttribute("totalPublished", postService.countPublished());
-        return themeService.indexTemplate(request);
+        return themeService.indexTemplate();
     }
 
     @GetMapping("/posts/{id}")
-    public String post(@PathVariable long id, HttpServletRequest request, Model model) {
+    public String post(@PathVariable long id, Model model) {
         Post post = postService.get(id);
         if (post == null || post.isDraft()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        tagService.fillTags(List.of(post));
         model.addAttribute("post", post);
         model.addAttribute("html", markdownRenderer.render(post.getContentMd()));
-        return themeService.postTemplate(request);
+        return themeService.postTemplate();
+    }
+
+    @GetMapping("/search")
+    public String search(@RequestParam(required = false) String q,
+                         @RequestParam(defaultValue = "1") long page,
+                         Model model) {
+        String keyword = q == null ? "" : q.trim();
+        if (keyword.isEmpty()) {
+            Page<Post> empty = new Page<>(1, pageSize);
+            empty.setRecords(List.of());
+            empty.setTotal(0);
+            model.addAttribute("page", empty);
+        } else {
+            IPage<Post> result = postService.searchPublished(keyword, Math.max(1, page), pageSize);
+            tagService.fillTags(result.getRecords());
+            model.addAttribute("page", result);
+        }
+        model.addAttribute("searchQuery", keyword);
+        model.addAttribute("activeTagName", null);
+        return themeService.listTemplate();
+    }
+
+    @GetMapping("/tags")
+    public String tags(Model model) {
+        model.addAttribute("tagCounts", tagService.publishedCounts());
+        return "tags";
+    }
+
+    @GetMapping("/tags/{name}")
+    public String tagPage(@PathVariable String name,
+                          @RequestParam(defaultValue = "1") long page,
+                          Model model) {
+        Tag tag;
+        try {
+            tag = tagService.findByName(name);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (tag == null || postService.countPublishedByTag(tag.getId()) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        IPage<Post> result = postService.pagePublishedByTag(tag.getId(), Math.max(1, page), pageSize);
+        tagService.fillTags(result.getRecords());
+        model.addAttribute("page", result);
+        model.addAttribute("activeTagName", tag.getName());
+        model.addAttribute("searchQuery", null);
+        return themeService.listTemplate();
     }
 
     @GetMapping("/files/{id}")

@@ -232,3 +232,12 @@ body.theme-gallery .pagination a {
         padding-right: 20px;
     }
 }
+
+.theme-gallery .t-gallery-masonry,
+.theme-gallery .discovery-masonry {
+    column-width: 230px;
+}
+
+.theme-gallery .t-gallery-list-card {
+    border-radius: 16px; border-top: 4px solid #ec4899; background: linear-gradient(180deg, var(--surface), var(--accent-soft));
+}
