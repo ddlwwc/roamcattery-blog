@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,6 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.roamcattery.blog.config.JwtService;
 import com.roamcattery.blog.config.TimeConfig;
+import com.roamcattery.blog.post.GiteeAutoSyncScheduler;
 import com.roamcattery.blog.render.MarkdownText;
 import com.sun.net.httpserver.HttpServer;
 import jakarta.servlet.http.Cookie;
@@ -62,7 +64,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
         "blog.seed-demo=false",
         "blog.admin.password=admin123",
         "blog.page-size=12",
-        "blog.upload-dir=target/test-uploads-sync"
+        "blog.upload-dir=target/test-uploads-sync",
+        "blog.gitee.auto-sync-check-ms=40"
 })
 class AdminSyncHistoryHttpTest {
 
@@ -116,6 +119,10 @@ class AdminSyncHistoryHttpTest {
             this.instant = localDateTime.atZone(zone).toInstant();
         }
 
+        void set(LocalDateTime localDateTime) {
+            this.instant = localDateTime.atZone(zone).toInstant();
+        }
+
         @Override
         public ZoneId getZone() {
             return zone;
@@ -143,10 +150,15 @@ class AdminSyncHistoryHttpTest {
     private JdbcTemplate jdbc;
     @Autowired
     private ApplicationContext applicationContext;
+    @Autowired
+    private MutableClock clock;
+    @Autowired
+    private GiteeAutoSyncScheduler autoSyncScheduler;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void clean() {
+        clock.set(TEST_NOW);
         jdbc.execute("DELETE FROM sync_task");
         jdbc.execute("DELETE FROM post_tag");
         jdbc.execute("DELETE FROM tag");
@@ -220,6 +232,20 @@ class AdminSyncHistoryHttpTest {
     private void stubMediaContent(String path, String markdown) {
         GITEE_RESPONSES.put(path, "{\"encoding\":\"base64\",\"content\":\""
                 + Base64.getEncoder().encodeToString(markdown.getBytes(StandardCharsets.UTF_8)) + "\"}");
+    }
+
+    private String waitForScheduledTasks(Cookie admin, int expected) throws Exception {
+        long deadline = System.currentTimeMillis() + 5000;
+        String history = "";
+        while (System.currentTimeMillis() < deadline) {
+            history = page("/admin/sync/history", admin);
+            if (count(history, ">定时<") >= expected && !history.contains("同步中")) {
+                return history;
+            }
+            Thread.sleep(50);
+        }
+        assertTrue(count(history, ">定时<") >= expected, "expected " + expected + " scheduled tasks, got: " + history);
+        return history;
     }
 
     private void insertSyncTaskRow(String id, String repo, String branch, String repoPath, String trigger,
@@ -440,5 +466,126 @@ class AdminSyncHistoryHttpTest {
         String history = page("/admin/sync/history", admin);
         assertEquals(2, count(history, "class=\"sync-history-row\""));
         assertTrue(history.indexOf(secondId) < history.indexOf(firstId), "higher seq should be listed first");
+    }
+
+    @Test
+    void autoSyncSettingsValidateResetBaselineAndTriggerDueTask() throws Exception {
+        GITEE_RESPONSES.put("/user", "{\"login\":\"tester\"}");
+        GITEE_RESPONSES.put("/repos/ddlwwc/kb/git/trees/master",
+                "{\"tree\":[{\"path\":\"Auto/Note.md\",\"type\":\"blob\"}]}");
+        stubMediaContent("/repos/ddlwwc/kb/contents/Auto/Note.md", "# Auto Note\n\nAuto sync body");
+        Cookie admin = loginAdmin();
+        mockMvc.perform(post("/admin/sync/auto").param("interval", "HOURLY"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/login"));
+        String syncPage = page("/admin/sync", admin);
+        assertTrue(syncPage.contains("自动同步"));
+        assertTrue(syncPage.contains("当前设置：<strong>关闭</strong>"));
+        for (String option : new String[]{"关闭", "每 1 小时", "每 6 小时", "每 24 小时"}) {
+            assertTrue(syncPage.contains(option), option);
+        }
+        mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "WEEKLY"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("errors", org.hamcrest.Matchers.hasItem(containsString("无效"))));
+        assertTrue(page("/admin/sync", admin).contains("当前设置：<strong>关闭</strong>"));
+
+        configureAndLoginGitee(admin);
+        clock.set(TEST_NOW.plusHours(2));
+        Thread.sleep(200);
+        assertTrue(giteeSyncServiceHistoryIsEmpty(admin), "OFF should not trigger auto sync");
+
+        mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "HOURLY"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("msg", containsString("每 1 小时")));
+        String hourlyPage = page("/admin/sync", admin);
+        assertTrue(hourlyPage.contains("当前设置：<strong>每 1 小时</strong>"));
+        clock.set(TEST_NOW.plusHours(2).plusMinutes(30));
+        Thread.sleep(200);
+        assertTrue(giteeSyncServiceHistoryIsEmpty(admin), "not due before one hour");
+
+        clock.set(TEST_NOW.plusHours(3).plusMinutes(1));
+        String history = waitForScheduledTasks(admin, 1);
+        assertTrue(history.contains("已完成"));
+        assertTrue(history.contains("ddlwwc/kb"));
+        Matcher idMatcher = Pattern.compile("href=\"/admin/sync/monitor\\?task=([0-9a-f]+)\"").matcher(history);
+        assertTrue(idMatcher.find());
+        JsonNode autoTask = taskJson(idMatcher.group(1), admin);
+        assertEquals("SCHEDULED", autoTask.get("trigger").asText());
+        assertEquals("定时", autoTask.get("triggerLabel").asText());
+        assertEquals("SUCCESS", autoTask.get("status").asText());
+        assertEquals(1, autoTask.get("created").asInt());
+        assertTrue(page("/admin", admin).contains("Auto Note"));
+
+        // Saving the interval resets the baseline: 70 minutes after first save but 40 after reset still waits.
+        clock.set(TEST_NOW.plusHours(4));
+        mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "HOURLY"))
+                .andExpect(status().is3xxRedirection());
+        clock.set(TEST_NOW.plusHours(4).plusMinutes(30));
+        mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "HOURLY"))
+                .andExpect(status().is3xxRedirection());
+        clock.set(TEST_NOW.plusHours(5).plusMinutes(10));
+        Thread.sleep(250);
+        assertEquals(1, count(page("/admin/sync/history", admin), ">定时<"), "baseline reset should delay next run");
+        clock.set(TEST_NOW.plusHours(5).plusMinutes(36));
+        waitForScheduledTasks(admin, 2);
+    }
+
+    @Test
+    void autoSyncSkipsWhileTaskIsRunning() throws Exception {
+        GITEE_RESPONSES.put("/user", "{\"login\":\"tester\"}");
+        GITEE_RESPONSES.put("/repos/ddlwwc/kb/git/trees/master",
+                "{\"tree\":[{\"path\":\"Auto/Note.md\",\"type\":\"blob\"}]}");
+        stubMediaContent("/repos/ddlwwc/kb/contents/Auto/Note.md", "# Auto Note\n\nAuto sync body");
+        Cookie admin = loginAdmin();
+        configureAndLoginGitee(admin);
+        clock.set(TEST_NOW);
+        mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "HOURLY"))
+                .andExpect(status().is3xxRedirection());
+        insertSyncTaskRow("runfix01", "ddlwwc/kb", "master", "", "MANUAL", "RUNNING",
+                0, 0, 0, 0, 0, "", false, "", TEST_NOW, null);
+        clock.set(TEST_NOW.plusHours(2));
+        Thread.sleep(250);
+        String history = page("/admin/sync/history", admin);
+        assertEquals(1, count(history, "class=\"sync-history-row\""));
+        assertEquals(0, count(history, ">定时<"), "must not start while another task is running");
+        jdbc.update("UPDATE sync_task SET status = 'SUCCESS', finished_at = ? WHERE id = 'runfix01'",
+                TEST_NOW.plusHours(2));
+        waitForScheduledTasks(admin, 1);
+        assertEquals(2, count(page("/admin/sync/history", admin), "class=\"sync-history-row\""));
+    }
+
+    @Test
+    void autoSyncSkipsUnauthorizedAndUsesLatestScheduledStartAsStartupBaseline() throws Exception {
+        GITEE_RESPONSES.put("/user", "{\"login\":\"tester\"}");
+        GITEE_RESPONSES.put("/repos/ddlwwc/kb/git/trees/master",
+                "{\"tree\":[{\"path\":\"Auto/Note.md\",\"type\":\"blob\"}]}");
+        stubMediaContent("/repos/ddlwwc/kb/contents/Auto/Note.md", "# Auto Note\n\nAuto sync body");
+        Cookie admin = loginAdmin();
+        // interval enabled but no token configured -> silently skipped, no task created
+        mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "HOURLY"))
+                .andExpect(status().is3xxRedirection());
+        clock.set(TEST_NOW.plusHours(2));
+        Thread.sleep(200);
+        assertTrue(giteeSyncServiceHistoryIsEmpty(admin), "unauthorized auto sync must be skipped");
+
+        configureAndLoginGitee(admin);
+        clock.set(TEST_NOW);
+        mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "HOURLY"))
+                .andExpect(status().is3xxRedirection());
+        insertSyncTaskRow("baseauto", "ddlwwc/kb", "master", "", "SCHEDULED", "SUCCESS",
+                1, 1, 0, 1, 0, "", false, "同步完成",
+                TEST_NOW.minusMinutes(30), TEST_NOW.minusMinutes(29));
+        autoSyncScheduler.onReady();
+        clock.set(TEST_NOW.plusMinutes(20));
+        Thread.sleep(200);
+        assertEquals(1, count(page("/admin/sync/history", admin), "class=\"sync-history-row\""));
+        assertEquals(1, count(page("/admin/sync/history", admin), ">定时<"));
+        clock.set(TEST_NOW.plusMinutes(36));
+        waitForScheduledTasks(admin, 2);
+        assertEquals(2, count(page("/admin/sync/history", admin), "class=\"sync-history-row\""));
+    }
+
+    private boolean giteeSyncServiceHistoryIsEmpty(Cookie admin) throws Exception {
+        return !page("/admin/sync/history", admin).contains("class=\"sync-history-row\"");
     }
 }

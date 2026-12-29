@@ -33,6 +33,12 @@ public class PostService {
     public record RestoreOutcome(boolean scheduledExpired) {
     }
 
+    public record AdminStatusCounts(long all, long published, long draft, long scheduled) {
+    }
+
+    public record BatchResult(int affected, int ignored) {
+    }
+
     public IPage<Post> pagePublished(long current, int size, String dir) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
                 .eq(Post::isDraft, false)
@@ -102,6 +108,46 @@ public class PostService {
         applySearch(query, keyword);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
+    }
+
+    public IPage<Post> pageAdmin(long current, int size, String keyword, PostStatusFilter filter) {
+        LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
+        query.isNull(Post::getDeletedAt);
+        applyStatusFilter(query, filter);
+        applySearch(query, keyword);
+        orderLatestFirst(query);
+        return postMapper.selectPage(new Page<>(current, size), query);
+    }
+
+    public AdminStatusCounts adminStatusCounts() {
+        long all = postMapper.selectCount(new LambdaQueryWrapper<Post>().isNull(Post::getDeletedAt));
+        long published = postMapper.selectCount(new LambdaQueryWrapper<Post>()
+                .isNull(Post::getDeletedAt).eq(Post::isDraft, false));
+        long draft = postMapper.selectCount(new LambdaQueryWrapper<Post>()
+                .isNull(Post::getDeletedAt).eq(Post::isDraft, true).isNull(Post::getScheduledAt));
+        long scheduled = postMapper.selectCount(new LambdaQueryWrapper<Post>()
+                .isNull(Post::getDeletedAt).eq(Post::isDraft, true).isNotNull(Post::getScheduledAt));
+        return new AdminStatusCounts(all, published, draft, scheduled);
+    }
+
+    public long countDrafts() {
+        return postMapper.selectCount(new LambdaQueryWrapper<Post>()
+                .isNull(Post::getDeletedAt).eq(Post::isDraft, true).isNull(Post::getScheduledAt));
+    }
+
+    public long countScheduled() {
+        return postMapper.selectCount(new LambdaQueryWrapper<Post>()
+                .isNull(Post::getDeletedAt).eq(Post::isDraft, true).isNotNull(Post::getScheduledAt));
+    }
+
+    public List<Post> recentlyUpdated(int limit) {
+        return postMapper.selectList(new LambdaQueryWrapper<Post>()
+                .select(Post::getId, Post::getTitle, Post::getSummary, Post::getKind, Post::getDirPath,
+                        Post::isDraft, Post::getScheduledAt, Post::getPublishedAt, Post::getUpdatedAt)
+                .isNull(Post::getDeletedAt)
+                .orderByDesc(Post::getUpdatedAt)
+                .orderByDesc(Post::getId)
+                .last("LIMIT " + Math.max(0, limit)));
     }
 
     public Post get(long id) {
@@ -272,6 +318,62 @@ public class PostService {
         return postMapper.softDelete(id, now) > 0;
     }
 
+    public BatchResult batchPublish(List<Long> ids, LocalDateTime now) {
+        return mutateBatch(ids, post -> {
+            post.setDraft(false);
+            post.setScheduledAt(null);
+            if (post.getPublishedAt() == null || post.getPublishedAt().isAfter(now)) {
+                post.setPublishedAt(now.withSecond(0).withNano(0));
+            }
+        });
+    }
+
+    public BatchResult batchDraft(List<Long> ids) {
+        return mutateBatch(ids, post -> {
+            post.setDraft(true);
+            post.setScheduledAt(null);
+        });
+    }
+
+    public BatchResult batchSoftDelete(List<Long> ids, LocalDateTime now) {
+        int affected = 0;
+        int ignored = 0;
+        for (Long id : new java.util.LinkedHashSet<>(ids)) {
+            if (id == null) {
+                continue;
+            }
+            if (get(id) == null) {
+                ignored++;
+                continue;
+            }
+            if (softDelete(id, now)) {
+                affected++;
+            } else {
+                ignored++;
+            }
+        }
+        return new BatchResult(affected, ignored);
+    }
+
+    private BatchResult mutateBatch(List<Long> ids, java.util.function.Consumer<Post> mutation) {
+        int affected = 0;
+        int ignored = 0;
+        for (Long id : new java.util.LinkedHashSet<>(ids)) {
+            if (id == null) {
+                continue;
+            }
+            Post post = get(id);
+            if (post == null) {
+                ignored++;
+                continue;
+            }
+            mutation.accept(post);
+            save(post);
+            affected++;
+        }
+        return new BatchResult(affected, ignored);
+    }
+
     public RestoreOutcome restore(long id, LocalDateTime now) {
         Post post = getTrashed(id);
         if (post == null) {
@@ -299,12 +401,32 @@ public class PostService {
                 .isNotNull(Post::getDeletedAt));
     }
 
+    public List<String> allMarkdownContents() {
+        return postMapper.selectList(new LambdaQueryWrapper<Post>()
+                        .select(Post::getId, Post::getContentMd))
+                .stream()
+                .map(Post::getContentMd)
+                .filter(value -> value != null && !value.isEmpty())
+                .toList();
+    }
+
     public long count() {
         return postMapper.selectCount(null);
     }
 
     private static void orderLatestFirst(LambdaQueryWrapper<Post> query) {
         query.orderByDesc(Post::getPublishedAt).orderByDesc(Post::getId);
+    }
+
+    private static void applyStatusFilter(LambdaQueryWrapper<Post> query, PostStatusFilter filter) {
+        PostStatusFilter resolved = filter == null ? PostStatusFilter.ALL : filter;
+        switch (resolved) {
+            case PUBLISHED -> query.eq(Post::isDraft, false);
+            case DRAFT -> query.eq(Post::isDraft, true).isNull(Post::getScheduledAt);
+            case SCHEDULED -> query.eq(Post::isDraft, true).isNotNull(Post::getScheduledAt);
+            default -> {
+            }
+        }
     }
 
     private static void applySearch(LambdaQueryWrapper<Post> query, String keyword) {

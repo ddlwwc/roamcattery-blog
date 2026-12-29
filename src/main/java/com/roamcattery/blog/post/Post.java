@@ -195,6 +195,10 @@ public class Post {
         return deletedAt == null ? "" : deletedAt.format(DATE_TIME_FORMAT);
     }
 
+    public String getUpdatedAtText() {
+        return updatedAt == null ? "" : updatedAt.format(DATE_TIME_FORMAT);
+    }
+
     public String getPublishStatusLabel() {
         if (isScheduled()) {
             return "定时发布";

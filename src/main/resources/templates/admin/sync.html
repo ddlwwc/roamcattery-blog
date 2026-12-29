@@ -101,6 +101,24 @@
         </form>
     </div>
 
+    <div class="card auto-sync-card">
+        <h2>自动同步</h2>
+        <p class="hint">
+            当前设置：<strong th:text="${config.autoSyncLabel}">关闭</strong>。
+            开启后按设定的间隔在后台自动发起同步，沿用与手动同步相同的规则、并发限制和历史记录；
+            未配置合法仓库或没有可用令牌时会跳过，不产生失败记录。
+        </p>
+        <form method="post" th:action="@{/admin/sync/auto}" class="form-actions">
+            <label class="inline-label">自动同步间隔
+                <select name="interval">
+                    <option th:each="opt : ${autoSyncIntervals}" th:value="${opt.name()}"
+                            th:text="${opt.label}" th:selected="${config.autoSyncInterval == opt.name()}">关闭</option>
+                </select>
+            </label>
+            <button type="submit" class="button ghost">保存自动同步设置</button>
+        </form>
+    </div>
+
     <form th:if="${config.connected}" method="post" th:action="@{/admin/gitee/disconnect}" class="disconnect">
         <button type="submit" class="link danger">取消 Gitee 登录/授权</button>
     </form>

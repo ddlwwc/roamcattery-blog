@@ -20,6 +20,10 @@ public interface SyncTaskMapper extends BaseMapper<SyncTaskRow> {
     @Select("SELECT COUNT(*) FROM sync_task WHERE status = 'RUNNING'")
     int countRunning();
 
+    @Select("SELECT started_at FROM sync_task WHERE trigger_type = 'SCHEDULED' "
+            + "ORDER BY started_at DESC, seq DESC LIMIT 1")
+    LocalDateTime selectLatestScheduledStartedAt();
+
     @Update("UPDATE sync_task SET status = 'FAILED', message = #{message}, finished_at = #{now} "
             + "WHERE status = 'RUNNING'")
     int failRunning(@Param("message") String message, @Param("now") LocalDateTime now);

@@ -132,6 +132,11 @@
         </div>
         <nav class="admin-nav" aria-label="后台主导航">
             <div class="admin-nav-group">
+                <p class="admin-nav-label">总览</p>
+                <a th:href="@{/admin/dashboard}" th:classappend="${active == 'dashboard' ? ' is-active' : ''}"
+                   th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">概览</a>
+            </div>
+            <div class="admin-nav-group">
                 <p class="admin-nav-label">内容</p>
                 <a th:href="@{/admin}" th:classappend="${active == 'posts' ? ' is-active' : ''}"
                    th:attr="aria-current=${active == 'posts' ? 'page' : null}">文章管理</a>
@@ -139,6 +144,8 @@
                    th:attr="aria-current=${active == 'new' ? 'page' : null}">新建文章</a>
                 <a th:href="@{/admin/upload}" th:classappend="${active == 'upload' ? ' is-active' : ''}"
                    th:attr="aria-current=${active == 'upload' ? 'page' : null}">上传文章</a>
+                <a th:href="@{/admin/media}" th:classappend="${active == 'media' ? ' is-active' : ''}"
+                   th:attr="aria-current=${active == 'media' ? 'page' : null}">媒体库</a>
                 <a th:href="@{/admin/trash}" th:classappend="${active == 'trash' ? ' is-active' : ''}"
                    th:attr="aria-current=${active == 'trash' ? 'page' : null}">回收站</a>
             </div>

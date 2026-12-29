@@ -956,10 +956,12 @@ class P0HttpTest {
         long postId = insertPost("后台导航测试文章", "## 标题\n\n正文", "摘要", "", false,
                 LocalDateTime.of(2030, 1, 10, 10, 0), null);
         String[][] pages = {
+                {"/admin/dashboard", "/admin/dashboard"},
                 {"/admin", "/admin"},
                 {"/admin/posts/new", "/admin/posts/new"},
                 {"/admin/posts/" + postId + "/edit", "/admin"},
                 {"/admin/upload", "/admin/upload"},
+                {"/admin/media", "/admin/media"},
                 {"/admin/sync", "/admin/sync"},
                 {"/admin/sync/monitor", "/admin/sync"},
                 {"/admin/directories", "/admin/directories"},
@@ -978,7 +980,8 @@ class P0HttpTest {
             assertFalse(html.contains("class=\"site-header\""), "no public header for " + entry[0]);
             assertFalse(html.contains("class=\"admin-actions\""), "no top action bar for " + entry[0]);
             for (String href : List.of("/admin", "/admin/posts/new", "/admin/upload", "/admin/directories",
-                    "/admin/tags", "/admin/sync", "/admin/sync/history", "/admin/themes", "/admin/trash")) {
+                    "/admin/tags", "/admin/sync", "/admin/sync/history", "/admin/themes", "/admin/trash",
+                    "/admin/dashboard", "/admin/media")) {
                 assertTrue(html.contains("href=\"" + href + "\""), entry[0] + " should link to " + href);
             }
             assertTrue(html.contains("action=\"/admin/logout\""), "logout in sidebar for " + entry[0]);

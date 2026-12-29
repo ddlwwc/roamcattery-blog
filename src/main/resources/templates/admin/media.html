@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('媒体库')}"></head>
+<body class="admin-page" th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<div class="admin-shell">
+<th:block th:replace="~{fragments :: adminSidebar('media')}"></th:block>
+<div class="admin-main">
+<main class="container wide">
+    <div class="admin-bar">
+        <h1>媒体库</h1>
+    </div>
+
+    <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
+    <div class="error" th:if="${errors != null and !errors.isEmpty()}">
+        <ul>
+            <li th:each="e : ${errors}" th:text="${e}">错误</li>
+        </ul>
+    </div>
+
+    <p class="hint">
+        共 <strong th:text="${totalImages}">0</strong> 张已上传图片；被任何文章（含草稿、定时与回收站文章）引用的图片不可删除。
+        上传图片请前往文章编辑页。
+    </p>
+
+    <div class="empty" th:if="${images == null or images.isEmpty()}">
+        <span>还没有上传图片，在文章编辑页上传图片后会出现在这里。</span>
+    </div>
+
+    <th:block th:if="${images != null and !images.isEmpty()}">
+        <form id="mediaBatchForm" method="post" th:action="@{/admin/media/delete}" class="media-batch"
+              onsubmit="return confirm('确定删除选中的未被引用图片？此操作不可恢复。')">
+            <button type="submit" class="button ghost danger">删除选中未引用图片</button>
+            <span class="hint">只勾选未被引用的图片；被引用的图片无法删除。</span>
+        </form>
+        <section class="media-grid" aria-label="已上传图片">
+            <article class="media-card" th:each="img : ${images}"
+                     th:attr="data-media-path=${img.relativePath},data-reference-count=${img.referenceCount}">
+                <div class="media-thumb">
+                    <img th:src="${img.url}" th:alt="${img.fileName}" loading="lazy">
+                </div>
+                <div class="media-info">
+                    <div class="media-check-row">
+                        <input type="checkbox" name="paths" th:value="${img.relativePath}" form="mediaBatchForm"
+                               th:disabled="${img.referenceCount > 0}"
+                               th:attr="aria-label=${'选择图片 ' + img.fileName}">
+                        <code class="media-url" th:text="${img.url}">/media/2026/01/image.png</code>
+                    </div>
+                    <div class="media-meta">
+                        <span th:text="${img.uploadedAtText}">2026-01-01 00:00</span>
+                        <span th:text="${img.sizeText}">10 B</span>
+                    </div>
+                    <div class="media-ref" th:classappend="${img.referenceCount == 0 ? ' unreferenced' : ' referenced'}">
+                        <span th:if="${img.referenceCount == 0}">未被引用，可删除</span>
+                        <span th:if="${img.referenceCount > 0}" th:text="${'被 ' + img.referenceCount + ' 篇文章引用'}">被 1 篇文章引用</span>
+                    </div>
+                    <div class="media-actions">
+                        <button type="button" class="button ghost copy-media-btn"
+                                th:attr="data-copy-media-url=${img.url}">复制地址</button>
+                        <form th:if="${img.referenceCount == 0}" method="post" th:action="@{/admin/media/delete}"
+                              class="inline" onsubmit="return confirm('确定删除这张未被引用的图片？')">
+                            <input type="hidden" name="paths" th:value="${img.relativePath}">
+                            <button type="submit" class="link danger">删除</button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        </section>
+        <nav class="pagination" th:if="${totalPages > 1}">
+            <a th:if="${currentPage > 1}" th:href="@{/admin/media(page=${currentPage - 1})}">← 上一页</a>
+            <span th:text="'第 ' + ${currentPage} + ' / ' + ${totalPages} + ' 页'">第 1 / 1 页</span>
+            <a th:if="${currentPage < totalPages}" th:href="@{/admin/media(page=${currentPage + 1})}">下一页 →</a>
+        </nav>
+    </th:block>
+</main>
+<footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
+</div>
+</div>
+</body>
+</html>

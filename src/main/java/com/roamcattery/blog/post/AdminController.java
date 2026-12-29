@@ -43,6 +43,7 @@ public class AdminController {
     private final JwtService jwtService;
     private final PostViewService postViewService;
     private final ThemeService themeService;
+    private final GiteeAutoSyncScheduler autoSyncScheduler;
     private final Clock clock;
     private final String adminPassword;
     private final int pageSize;
@@ -56,6 +57,7 @@ public class AdminController {
                            JwtService jwtService,
                            PostViewService postViewService,
                            ThemeService themeService,
+                           GiteeAutoSyncScheduler autoSyncScheduler,
                            Clock clock,
                            @Value("${blog.admin.password:}") String adminPassword,
                            @Value("${blog.page-size:12}") int pageSize) {
@@ -68,6 +70,7 @@ public class AdminController {
         this.jwtService = jwtService;
         this.postViewService = postViewService;
         this.themeService = themeService;
+        this.autoSyncScheduler = autoSyncScheduler;
         this.clock = clock;
         this.adminPassword = adminPassword;
         this.pageSize = pageSize;
@@ -76,7 +79,7 @@ public class AdminController {
     @GetMapping("/login")
     public String loginPage(HttpServletRequest request) {
         if (jwtService.isAuthenticated(request)) {
-            return "redirect:/admin";
+            return "redirect:/admin/dashboard";
         }
         return "admin/login";
     }
@@ -90,7 +93,7 @@ public class AdminController {
         if (MessageDigest.isEqual(adminPassword.getBytes(StandardCharsets.UTF_8),
                 password.getBytes(StandardCharsets.UTF_8))) {
             response.addHeader(HttpHeaders.SET_COOKIE, jwtService.issueCookie(jwtService.createToken()));
-            return "redirect:/admin";
+            return "redirect:/admin/dashboard";
         }
         model.addAttribute("error", "口令不正确");
         return "admin/login";
@@ -105,15 +108,45 @@ public class AdminController {
     @GetMapping
     public String list(@RequestParam(defaultValue = "1") long page,
                        @RequestParam(required = false) String q,
+                       @RequestParam(required = false) String status,
                        Model model) {
         String keyword = q == null ? "" : q.trim();
-        IPage<Post> result = keyword.isEmpty()
-                ? postService.pageAll(Math.max(1, page), pageSize)
-                : postService.searchAll(keyword, Math.max(1, page), pageSize);
+        PostStatusFilter filter = PostStatusFilter.parse(status);
+        IPage<Post> result = postService.pageAdmin(Math.max(1, page), pageSize, keyword, filter);
         tagService.fillTags(result.getRecords());
+        PostService.AdminStatusCounts counts = postService.adminStatusCounts();
+        List<java.util.Map<String, Object>> tabs = new java.util.ArrayList<>();
+        for (PostStatusFilter candidate : PostStatusFilter.values()) {
+            long count = switch (candidate) {
+                case ALL -> counts.all();
+                case PUBLISHED -> counts.published();
+                case DRAFT -> counts.draft();
+                case SCHEDULED -> counts.scheduled();
+            };
+            java.util.Map<String, Object> tab = new java.util.LinkedHashMap<>();
+            tab.put("key", candidate.getKey());
+            tab.put("label", candidate.getLabel());
+            tab.put("count", count);
+            tab.put("active", candidate == filter);
+            tabs.add(tab);
+        }
         model.addAttribute("page", result);
         model.addAttribute("q", keyword);
+        model.addAttribute("status", filter.getKey());
+        model.addAttribute("statusTabs", tabs);
         return "admin/list";
+    }
+
+    @GetMapping("/dashboard")
+    public String dashboard(Model model) {
+        model.addAttribute("publishedCount", postService.countPublished());
+        model.addAttribute("draftCount", postService.countDrafts());
+        model.addAttribute("scheduledCount", postService.countScheduled());
+        model.addAttribute("tagCount", tagService.findAll().size());
+        model.addAttribute("directoryCount", directoryService.allPaths().size());
+        model.addAttribute("recentPosts", postService.recentlyUpdated(5));
+        model.addAttribute("latestSync", giteeSyncService.latestTask());
+        return "admin/dashboard";
     }
 
     @GetMapping("/posts/new")
@@ -240,6 +273,45 @@ public class AdminController {
         return "redirect:/admin";
     }
 
+    @PostMapping("/posts/batch")
+    public String batch(@RequestParam(required = false) String action,
+                        @RequestParam(value = "postIds", required = false) List<Long> postIds,
+                        @RequestParam(required = false) String redirect,
+                        RedirectAttributes flash) {
+        String target = RedirectUtils.safeLocal(redirect, "/admin");
+        if (postIds == null || postIds.isEmpty()) {
+            flash.addFlashAttribute("errors", List.of("请先选择要操作的文章"));
+            return "redirect:" + target;
+        }
+        try {
+            PostService.BatchResult result;
+            String actionLabel;
+            if ("publish".equals(action)) {
+                result = postService.batchPublish(postIds, LocalDateTime.now(clock));
+                actionLabel = "发布";
+            } else if ("draft".equals(action)) {
+                result = postService.batchDraft(postIds);
+                actionLabel = "转为草稿";
+            } else if ("delete".equals(action)) {
+                result = postService.batchSoftDelete(postIds, LocalDateTime.now(clock));
+                actionLabel = "移入回收站";
+            } else {
+                flash.addFlashAttribute("errors", List.of("无效的批量操作"));
+                return "redirect:" + target;
+            }
+            if (result.affected() == 0) {
+                flash.addFlashAttribute("errors", List.of("没有可操作的文章"
+                        + (result.ignored() > 0 ? "（忽略 " + result.ignored() + " 篇）" : "")));
+            } else {
+                flash.addFlashAttribute("msg", "已" + actionLabel + " " + result.affected() + " 篇文章"
+                        + (result.ignored() > 0 ? "，忽略 " + result.ignored() + " 篇" : ""));
+            }
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("errors", List.of(e.getMessage()));
+        }
+        return "redirect:" + target;
+    }
+
     @GetMapping("/trash")
     public String trash(@RequestParam(defaultValue = "1") long page, Model model) {
         IPage<Post> result = postService.pageTrash(Math.max(1, page), pageSize);
@@ -313,7 +385,20 @@ public class AdminController {
     public String syncPage(HttpServletRequest request, Model model) {
         model.addAttribute("config", giteeSyncService.loadConfig());
         model.addAttribute("redirectUri", redirectUri(request));
+        model.addAttribute("autoSyncIntervals", AutoSyncInterval.values());
         return "admin/sync";
+    }
+
+    @PostMapping("/sync/auto")
+    public String saveAutoSync(@RequestParam(required = false) String interval, RedirectAttributes redirect) {
+        try {
+            AutoSyncInterval saved = giteeSyncService.saveAutoSyncInterval(interval);
+            autoSyncScheduler.resetAnchor();
+            redirect.addFlashAttribute("msg", "自动同步设置已保存：" + saved.getLabel());
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("errors", List.of(e.getMessage()));
+        }
+        return "redirect:/admin/sync";
     }
 
     @PostMapping("/sync/config")

@@ -8,11 +8,11 @@
 <main class="container wide">
     <div class="admin-bar">
         <h1>Gitee 同步历史</h1>
-        <div class="admin-actions">
-            <a class="button ghost" th:href="@{/admin/sync}">同步设置</a>
-            <a class="button ghost" th:href="@{/admin/sync/monitor}">当前监控</a>
-        </div>
     </div>
+    <p class="hint">
+        <a th:href="@{/admin/sync}">← 同步设置</a>
+        · <a th:href="@{/admin/sync/monitor}">当前监控 →</a>
+    </p>
 
     <p class="hint">保留最近 50 条手动与定时同步任务；点击“查看”进入同步监控详情。</p>
 

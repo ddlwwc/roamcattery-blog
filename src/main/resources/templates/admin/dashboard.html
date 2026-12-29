@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('概览')}"></head>
+<body class="admin-page" th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<div class="admin-shell">
+<th:block th:replace="~{fragments :: adminSidebar('dashboard')}"></th:block>
+<div class="admin-main">
+<main class="container wide">
+    <div class="admin-bar">
+        <h1>概览</h1>
+    </div>
+
+    <section class="dashboard-stats" aria-label="站点统计">
+        <a class="dashboard-stat" th:href="@{/admin(status='published')}" data-stat="published">
+            <span class="dashboard-stat-label">已发布文章</span>
+            <strong th:text="${publishedCount}">0</strong>
+        </a>
+        <a class="dashboard-stat" th:href="@{/admin(status='draft')}" data-stat="draft">
+            <span class="dashboard-stat-label">草稿</span>
+            <strong th:text="${draftCount}">0</strong>
+        </a>
+        <a class="dashboard-stat" th:href="@{/admin(status='scheduled')}" data-stat="scheduled">
+            <span class="dashboard-stat-label">定时发布</span>
+            <strong th:text="${scheduledCount}">0</strong>
+        </a>
+        <a class="dashboard-stat" th:href="@{/admin/tags}" data-stat="tags">
+            <span class="dashboard-stat-label">标签</span>
+            <strong th:text="${tagCount}">0</strong>
+        </a>
+        <a class="dashboard-stat" th:href="@{/admin/directories}" data-stat="directories">
+            <span class="dashboard-stat-label">目录</span>
+            <strong th:text="${directoryCount}">0</strong>
+        </a>
+    </section>
+
+    <div class="dashboard-quick" aria-label="快捷入口">
+        <a class="button" th:href="@{/admin/posts/new}">新建文章</a>
+        <a class="button ghost" th:href="@{/admin/upload}">上传文章</a>
+        <a class="button ghost" th:href="@{/admin/sync}">Gitee 同步</a>
+        <a class="button ghost" th:href="@{/admin/media}">媒体库</a>
+        <a class="button ghost" th:href="@{/admin/trash}">回收站</a>
+    </div>
+
+    <div class="dashboard-grid">
+        <section class="card dashboard-recent">
+            <div class="dashboard-card-head">
+                <h2>最近更新</h2>
+                <a th:href="@{/admin}">查看全部文章 →</a>
+            </div>
+            <div class="empty" th:if="${recentPosts == null or recentPosts.isEmpty()}">
+                还没有文章，<a th:href="@{/admin/posts/new}">新建第一篇</a>。
+            </div>
+            <div class="dashboard-recent-list" th:if="${recentPosts != null and !recentPosts.isEmpty()}">
+                <article class="dashboard-recent-row" th:each="post : ${recentPosts}">
+                    <div class="dashboard-recent-main">
+                        <a class="dashboard-recent-title" th:href="@{/admin/posts/{id}/edit(id=${post.id})}"
+                           th:text="${post.title}">文章标题</a>
+                        <div class="dashboard-recent-meta">
+                            <span class="badge"
+                                  th:classappend="${post.scheduled ? ' scheduled' : (post.draft ? ' draft' : ' published')}"
+                                  th:text="${post.publishStatusLabel}">已发布</span>
+                            <span th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
+                            <time th:text="${post.updatedAtText}">2026-01-01 00:00</time>
+                        </div>
+                    </div>
+                    <div class="dashboard-recent-actions">
+                        <a th:href="@{/admin/posts/{id}/edit(id=${post.id})}">编辑</a>
+                        <a th:href="@{/admin/posts/{id}/preview(id=${post.id})}" target="_blank" rel="noopener">预览</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="card dashboard-sync" aria-label="最近同步">
+            <div class="dashboard-card-head">
+                <h2>最近同步</h2>
+                <a th:href="@{/admin/sync/history}">同步历史 →</a>
+            </div>
+            <div class="empty" th:if="${latestSync == null}">
+                暂无同步记录，<a th:href="@{/admin/sync}">前往 Gitee 同步</a>。
+            </div>
+            <div th:if="${latestSync != null}">
+                <div class="dashboard-sync-head">
+                    <span class="badge" th:classappend="${latestSync.statusCss}" th:text="${latestSync.statusLabel}">已完成</span>
+                    <span th:text="${latestSync.triggerLabel}">手动</span>
+                    <time th:text="${latestSync.startedAtText}">2026-01-01 00:00:00</time>
+                </div>
+                <p class="hint">
+                    <code th:text="${latestSync.repo}">ddlwwc/kb</code> ·
+                    <span th:text="${latestSync.branch}">master</span> ·
+                    <span th:text="${latestSync.path == '' ? '整个仓库' : latestSync.path}">整个仓库</span>
+                </p>
+                <div class="dashboard-sync-stats">
+                    <span>总数 <b th:text="${latestSync.total}">0</b></span>
+                    <span>已处理 <b th:text="${latestSync.processed}">0</b></span>
+                    <span>新增 <b th:text="${latestSync.created}">0</b></span>
+                    <span>更新 <b th:text="${latestSync.updated}">0</b></span>
+                    <span>失败 <b th:text="${latestSync.failed}">0</b></span>
+                </div>
+                <p class="hint" th:if="${latestSync.message != null and !latestSync.message.isBlank()}"
+                   th:text="${latestSync.message}">同步完成</p>
+                <div class="dashboard-sync-actions">
+                    <a th:href="@{/admin/sync/monitor(task=${latestSync.id})}">查看详情</a>
+                    <a th:href="@{/admin/sync/history}">全部历史</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+<footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
+</div>
+</div>
+</body>
+</html>

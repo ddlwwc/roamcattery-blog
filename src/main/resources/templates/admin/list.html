@@ -17,10 +17,20 @@
         </ul>
     </div>
 
+    <nav class="status-tabs" aria-label="文章状态筛选">
+        <a th:each="tab : ${statusTabs}" th:href="@{/admin(status=${tab.key}, q=${q})}"
+           th:classappend="${tab.active} ? ' active' : ''"
+           th:attr="data-status=${tab.key},data-count=${tab.count},data-active=${tab.active}">
+            <span th:text="${tab.label}">全部</span>
+            <span class="count" th:text="${tab.count}">0</span>
+        </a>
+    </nav>
+
     <form method="get" th:action="@{/admin}" class="admin-search">
+        <input type="hidden" name="status" th:if="${status != 'all'}" th:value="${status}">
         <input type="search" name="q" th:value="${q}" placeholder="搜索标题、摘要、正文或标签">
         <button type="submit" class="button">搜索</button>
-        <a th:if="${q != null and !q.isEmpty()}" th:href="@{/admin}">清除</a>
+        <a th:if="${q != null and !q.isEmpty()} or ${status != 'all'}" th:href="@{/admin}">清除筛选</a>
     </form>
 
     <form id="batchTagForm" method="post" th:action="@{/admin/posts/tags/batch}" class="batch-bar">
@@ -31,6 +41,13 @@
         </select>
         <input type="text" name="tagNames" placeholder="标签，多条用逗号分隔" aria-label="标签名" required>
         <button type="submit" class="button">应用到选中文章</button>
+        <button type="submit" class="button ghost" formnovalidate
+                th:attr="formaction=@{/admin/posts/batch}" name="action" value="publish">批量发布</button>
+        <button type="submit" class="button ghost" formnovalidate
+                th:attr="formaction=@{/admin/posts/batch}" name="action" value="draft">批量转草稿</button>
+        <button type="submit" class="button ghost danger" formnovalidate
+                th:attr="formaction=@{/admin/posts/batch}" name="action" value="delete"
+                onclick="return confirm('确定将选中文章移入回收站？')">移入回收站</button>
         <span class="hint">勾选下方文章后批量添加或移除标签</span>
     </form>
 
@@ -81,9 +98,9 @@
     </table>
 
     <nav class="pagination" th:if="${page.pages > 1}">
-        <a th:if="${page.current > 1}" th:href="@{/admin(page=${page.current - 1}, q=${q})}">← 上一页</a>
+        <a th:if="${page.current > 1}" th:href="@{/admin(page=${page.current - 1}, q=${q}, status=${status})}">← 上一页</a>
         <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
-        <a th:if="${page.current < page.pages}" th:href="@{/admin(page=${page.current + 1}, q=${q})}">下一页 →</a>
+        <a th:if="${page.current < page.pages}" th:href="@{/admin(page=${page.current + 1}, q=${q}, status=${status})}">下一页 →</a>
     </nav>
 </main>
 <footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>

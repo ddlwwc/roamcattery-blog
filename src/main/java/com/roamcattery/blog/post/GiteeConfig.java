@@ -9,6 +9,8 @@ public class GiteeConfig {
     private boolean clientSecretConfigured;
     private boolean connected;
     private String login;
+    private String autoSyncInterval;
+    private String autoSyncLabel;
 
     public String getRepo() {
         return repo;
@@ -64,5 +66,21 @@ public class GiteeConfig {
 
     public void setLogin(String login) {
         this.login = login;
+    }
+
+    public String getAutoSyncInterval() {
+        return autoSyncInterval;
+    }
+
+    public void setAutoSyncInterval(String autoSyncInterval) {
+        this.autoSyncInterval = autoSyncInterval;
+    }
+
+    public String getAutoSyncLabel() {
+        return autoSyncLabel;
+    }
+
+    public void setAutoSyncLabel(String autoSyncLabel) {
+        this.autoSyncLabel = autoSyncLabel;
     }
 }

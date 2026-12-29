@@ -45,6 +45,7 @@ public class GiteeSyncService {
     private static final String KEY_REFRESH_TOKEN = "gitee.refresh_token";
     private static final String KEY_EXPIRES_AT = "gitee.expires_at";
     private static final String KEY_LOGIN = "gitee.login";
+    private static final String KEY_AUTO_SYNC_INTERVAL = "gitee.auto_sync_interval";
     private static final String DEFAULT_REPO = "ddlwwc/roamcattery-blog";
     private static final String DEFAULT_BRANCH = "master";
     private static final String DEFAULT_PATH = "posts";
@@ -103,7 +104,48 @@ public class GiteeSyncService {
         String accessToken = settings.get(KEY_ACCESS_TOKEN);
         config.setConnected(accessToken != null && !accessToken.isBlank());
         config.setLogin(orDefault(settings.get(KEY_LOGIN), ""));
+        AutoSyncInterval autoSync = autoSyncInterval();
+        config.setAutoSyncInterval(autoSync.name());
+        config.setAutoSyncLabel(autoSync.getLabel());
         return config;
+    }
+
+    public AutoSyncInterval autoSyncInterval() {
+        return AutoSyncInterval.parse(settings.get(KEY_AUTO_SYNC_INTERVAL));
+    }
+
+    public AutoSyncInterval saveAutoSyncInterval(String raw) {
+        String value = raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT);
+        AutoSyncInterval interval = null;
+        for (AutoSyncInterval candidate : AutoSyncInterval.values()) {
+            if (candidate.name().equals(value)) {
+                interval = candidate;
+                break;
+            }
+        }
+        if (interval == null) {
+            throw new IllegalArgumentException("无效的自动同步间隔");
+        }
+        settings.put(KEY_AUTO_SYNC_INTERVAL, interval.name());
+        return interval;
+    }
+
+    public boolean canAutoSync() {
+        GiteeConfig config = loadConfig();
+        String repo = config.getRepo() == null ? "" : config.getRepo().trim();
+        if (!repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) {
+            return false;
+        }
+        String token = settings.get(KEY_ACCESS_TOKEN);
+        return token != null && !token.isBlank();
+    }
+
+    public boolean hasRunningTask() {
+        return syncTaskMapper.countRunning() > 0;
+    }
+
+    public LocalDateTime latestScheduledStartedAt() {
+        return syncTaskMapper.selectLatestScheduledStartedAt();
     }
 
     public void saveConfig(String repo, String branch, String path) {
