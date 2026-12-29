@@ -55,21 +55,27 @@ public class GiteeSyncService {
 
     private final SettingService settings;
     private final PostService postService;
+    private final DirectoryService directoryService;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
     private final RestClient oauthClient;
     private final int syncThreads;
+    private final String apiBase;
     private final ExecutorService taskExecutor = Executors.newSingleThreadExecutor(
             runnable -> daemonThread(runnable, "gitee-sync-task"));
     private final Map<String, SyncTask> tasks = new ConcurrentHashMap<>();
     private final Deque<String> recentTaskIds = new ArrayDeque<>();
 
-    public GiteeSyncService(SettingService settings, PostService postService, ObjectMapper objectMapper,
-                            @Value("${blog.gitee.sync-threads:6}") int syncThreads) {
+    public GiteeSyncService(SettingService settings, PostService postService,
+                            DirectoryService directoryService, ObjectMapper objectMapper,
+                            @Value("${blog.gitee.sync-threads:6}") int syncThreads,
+                            @Value("${blog.gitee.api-base:https://gitee.com/api/v5}") String apiBase) {
         this.settings = settings;
         this.postService = postService;
+        this.directoryService = directoryService;
         this.objectMapper = objectMapper;
         this.syncThreads = Math.max(1, Math.min(16, syncThreads));
+        this.apiBase = apiBase.endsWith("/") ? apiBase.substring(0, apiBase.length() - 1) : apiBase;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(10));
         factory.setReadTimeout(Duration.ofSeconds(30));
@@ -310,6 +316,7 @@ public class GiteeSyncService {
             String dirPath = directoryOf(filePath);
             Post existing = postService.findBySourcePath(sourcePath);
             if (existing == null) {
+                directoryService.ensureDirectories(dirPath);
                 Post post = new Post();
                 post.setTitle(title);
                 post.setSummary(summary);
@@ -325,7 +332,6 @@ public class GiteeSyncService {
                 existing.setTitle(title);
                 existing.setSummary(summary);
                 existing.setContentMd(markdown);
-                existing.setDirPath(dirPath);
                 postService.save(existing);
                 task.incrementUpdated();
             }
@@ -455,7 +461,7 @@ public class GiteeSyncService {
 
     private JsonNode getJson(String path, String token) throws Exception {
         RestClient.RequestHeadersSpec<?> spec = restClient.get()
-                .uri(URI.create("https://gitee.com/api/v5" + path));
+                .uri(URI.create(apiBase + path));
         if (token != null && !token.isBlank()) {
             spec = spec.header("Authorization", "token " + token);
         }

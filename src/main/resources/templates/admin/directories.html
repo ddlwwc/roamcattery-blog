@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('目录管理')}"></head>
+<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container wide">
+    <div class="admin-bar">
+        <h1>目录管理</h1>
+        <div class="admin-actions">
+            <a class="button ghost" th:href="@{/admin}">← 返回文章管理</a>
+            <a class="button ghost" th:href="@{/admin/tags}">标签管理</a>
+            <a class="button ghost" th:href="@{/admin/themes}">主题</a>
+        </div>
+    </div>
+
+    <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
+    <div class="error" th:if="${errors != null and !errors.isEmpty()}">
+        <ul>
+            <li th:each="e : ${errors}" th:text="${e}">错误</li>
+        </ul>
+    </div>
+
+    <div class="dir-admin-layout">
+        <aside class="dir-admin-side card">
+            <div class="dir-admin-side-title">目录树</div>
+            <div class="dir-tree-admin">
+                <a class="dir-node-link" th:href="@{/admin/directories}" th:classappend="${!filterDir} ? 'active'">全部文章</a>
+                <a class="dir-drop dir-node-link dir-node-root" data-dir="" th:href="@{/admin/directories(dir='')}"
+                   th:classappend="${filterDir and selectedDir == ''} ? 'active'">
+                    未分类 <span class="count" th:text="${rootPostCount}">0</span>
+                </a>
+                <th:block th:each="d : ${directories}">
+                    <div class="dir-node" th:style="'--depth:' + ${d.depth}">
+                        <a class="dir-drop dir-node-link" th:attr="data-dir=${d.path}"
+                           th:href="@{/admin/directories(dir=${d.path})}"
+                           th:classappend="${filterDir and selectedDir == d.path} ? 'active'">
+                            <span th:text="${d.name}">目录</span>
+                            <span class="count" th:text="${d.totalCount}">0</span>
+                        </a>
+                        <details class="dir-ops">
+                            <summary>管理</summary>
+                            <form method="post" th:action="@{/admin/directories/rename}" class="dir-inline-form">
+                                <input type="hidden" name="path" th:value="${d.path}">
+                                <input type="text" name="newPath" th:value="${d.path}" required aria-label="新目录路径">
+                                <button type="submit" class="link">重命名</button>
+                            </form>
+                            <form method="post" th:action="@{/admin/directories/delete}" class="dir-inline-form"
+                                  onsubmit="return confirm('确定删除这个空目录？')">
+                                <input type="hidden" name="path" th:value="${d.path}">
+                                <button type="submit" class="link danger">删除</button>
+                            </form>
+                        </details>
+                    </div>
+                </th:block>
+            </div>
+            <div class="dir-create">
+                <form method="post" th:action="@{/admin/directories/create}" class="stack">
+                    <label>新建目录（支持多级路径）
+                        <input type="text" name="path" placeholder="例如 Java/新目录" required>
+                    </label>
+                    <button type="submit" class="button">新建目录</button>
+                </form>
+                <p class="hint">可把右侧文章拖到左侧目录或「未分类」完成移动；目录重命名会同步更新子目录与文章路径。</p>
+            </div>
+        </aside>
+
+        <section class="dir-admin-content">
+            <form method="get" th:action="@{/admin/directories}" class="admin-search">
+                <input th:if="${filterDir}" type="hidden" name="dir" th:value="${selectedDir}">
+                <input type="search" name="q" th:value="${q}" placeholder="搜索标题、摘要、正文或标签">
+                <button type="submit" class="button">搜索</button>
+                <a th:if="${(q != null and !q.isEmpty()) or filterDir}" th:href="@{/admin/directories}">清除筛选</a>
+                <span class="hint" th:if="${filterDir}"
+                      th:text="${selectedDir == '' ? '当前筛选：未分类' : '当前筛选：' + selectedDir}">筛选</span>
+            </form>
+
+            <form id="dirBatchForm" method="post" th:action="@{/admin/posts/move}" class="batch-bar">
+                <input type="hidden" name="redirect" th:value="${currentUrl}">
+                <label class="inline-label">移动到
+                    <select name="targetDir" aria-label="目标目录">
+                        <option value="">未分类</option>
+                        <option th:each="p : ${allPaths}" th:value="${p}" th:text="${p}">目录</option>
+                    </select>
+                </label>
+                <button type="submit" class="button" th:formaction="@{/admin/posts/move}">批量移动选中文章</button>
+                <span class="batch-sep"></span>
+                <select name="operation" aria-label="标签操作">
+                    <option value="add">添加标签</option>
+                    <option value="remove">移除标签</option>
+                </select>
+                <input type="text" name="tagNames" placeholder="标签，多条用逗号分隔" aria-label="标签名">
+                <button type="submit" class="button ghost" th:formaction="@{/admin/posts/tags/batch}">批量打标</button>
+            </form>
+
+            <div class="empty" th:if="${page.records.isEmpty()}">该筛选条件下没有文章。</div>
+
+            <table class="admin-table" th:if="${!page.records.isEmpty()}">
+                <thead>
+                <tr>
+                    <th>选</th>
+                    <th>标题</th>
+                    <th>目录</th>
+                    <th>标签</th>
+                    <th>状态</th>
+                    <th>发布日期</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="post : ${page.records}" class="dir-article-row" draggable="true"
+                    th:attr="data-post-id=${post.id}">
+                    <td><input type="checkbox" name="postIds" th:value="${post.id}" form="dirBatchForm"
+                               class="dir-select" aria-label="选择文章"></td>
+                    <td>
+                        <a th:href="@{/admin/posts/{id}/edit(id=${post.id})}" th:text="${post.title}">标题</a>
+                        <span class="badge pdf" th:if="${post.pdf}">PDF</span>
+                    </td>
+                    <td th:text="${post.dirPath == null or post.dirPath.isEmpty() ? '未分类' : post.dirPath}">目录</td>
+                    <td>
+                        <span class="post-tags">
+                            <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}"
+                               th:text="${tag.name}">标签</a>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${post.draft} ? ' draft' : ' published'"
+                              th:text="${post.draft} ? '草稿' : '已发布'">已发布</span>
+                    </td>
+                    <td th:text="${post.publishedDate}">2026-01-01</td>
+                    <td class="row-actions">
+                        <a th:href="@{/admin/posts/{id}/edit(id=${post.id})}">编辑</a>
+                        <form method="post" th:action="@{/admin/posts/{id}/delete(id=${post.id})}" class="inline"
+                              onsubmit="return confirm('确定删除这篇文章？')">
+                            <button type="submit" class="link danger">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <nav class="pagination" th:if="${page.pages > 1}">
+                <th:block th:if="${filterDir}">
+                    <a th:if="${page.current > 1}" th:href="@{/admin/directories(page=${page.current - 1}, dir=${selectedDir}, q=${q})}">← 上一页</a>
+                    <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
+                    <a th:if="${page.current < page.pages}" th:href="@{/admin/directories(page=${page.current + 1}, dir=${selectedDir}, q=${q})}">下一页 →</a>
+                </th:block>
+                <th:block th:if="${!filterDir}">
+                    <a th:if="${page.current > 1}" th:href="@{/admin/directories(page=${page.current - 1}, q=${q})}">← 上一页</a>
+                    <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
+                    <a th:if="${page.current < page.pages}" th:href="@{/admin/directories(page=${page.current + 1}, q=${q})}">下一页 →</a>
+                </th:block>
+            </nav>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script>
+    (function () {
+        const form = document.getElementById('dirBatchForm');
+        let draggingIds = [];
+        function selectedIds() {
+            return Array.from(document.querySelectorAll('.dir-select:checked')).map((cb) => cb.value);
+        }
+        document.querySelectorAll('.dir-article-row').forEach((row) => {
+            row.addEventListener('click', (event) => {
+                if (event.target.closest('a, button, input, form, label')) return;
+                const cb = row.querySelector('.dir-select');
+                if (cb) cb.checked = !cb.checked;
+            });
+            row.addEventListener('dragstart', (event) => {
+                const id = row.dataset.postId;
+                const checked = selectedIds();
+                draggingIds = checked.includes(id) ? checked
+                    : (checked.length ? Array.from(new Set([...checked, id])) : [id]);
+                event.dataTransfer.setData('text/plain', JSON.stringify(draggingIds));
+                event.dataTransfer.effectAllowed = 'move';
+                row.classList.add('dragging');
+            });
+            row.addEventListener('dragend', () => row.classList.remove('dragging'));
+        });
+        document.querySelectorAll('.dir-drop').forEach((target) => {
+            target.addEventListener('dragover', (event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                target.classList.add('drag-over');
+            });
+            target.addEventListener('dragleave', () => target.classList.remove('drag-over'));
+            target.addEventListener('drop', async (event) => {
+                event.preventDefault();
+                target.classList.remove('drag-over');
+                let ids = [];
+                try { ids = JSON.parse(event.dataTransfer.getData('text/plain') || '[]'); } catch (e) { ids = []; }
+                if (!ids.length) ids = draggingIds;
+                if (!ids.length) return;
+                const targetDir = target.dataset.dir || '';
+                const params = new URLSearchParams();
+                ids.forEach((id) => params.append('postIds', id));
+                params.append('targetDir', targetDir);
+                const redirectInput = form.querySelector('input[name="redirect"]');
+                params.append('redirect', redirectInput ? redirectInput.value : '/admin/directories');
+                await fetch('/admin/posts/move', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: params.toString(),
+                    redirect: 'manual'
+                });
+                window.location.reload();
+            });
+        });
+    })();
+</script>
+</body>
+</html>

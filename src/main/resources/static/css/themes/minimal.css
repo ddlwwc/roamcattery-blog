@@ -225,3 +225,12 @@ body.theme-minimal .post-body h2 {
         gap: 4px;
     }
 }
+
+.theme-minimal .t-minimal-masonry,
+.theme-minimal .discovery-masonry {
+    column-width: 320px;
+}
+
+.theme-minimal .t-minimal-list-card {
+    border: none; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; padding-left: 0;
+}

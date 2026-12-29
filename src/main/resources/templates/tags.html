@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('标签')}"></head>
+<body class="public-page" th:classappend="' theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}"
+      th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <section class="gallery-intro">
+        <h1>标签</h1>
+        <p>按标签浏览已发布的文章。</p>
+    </section>
+    <div class="empty" th:if="${tagCounts == null or tagCounts.isEmpty()}">还没有任何标签。</div>
+    <div class="tag-cloud" th:if="${tagCounts != null and !tagCounts.isEmpty()}">
+        <a class="tag-chip" th:each="t : ${tagCounts}" th:href="@{/tags/{name}(name=${t.name})}">
+            <span th:text="${t.name}">标签</span>
+            <span class="count" th:text="${t.postCount}">0</span>
+        </a>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

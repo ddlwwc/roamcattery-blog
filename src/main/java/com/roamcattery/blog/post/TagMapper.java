@@ -1,0 +1,21 @@
+package com.roamcattery.blog.post;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
+
+@Mapper
+public interface TagMapper extends BaseMapper<Tag> {
+
+    @Select("SELECT t.id AS id, t.name AS name, COUNT(p.id) AS post_count "
+            + "FROM tag t JOIN post_tag pt ON pt.tag_id = t.id "
+            + "JOIN post p ON p.id = pt.post_id AND p.draft = 0 "
+            + "GROUP BY t.id, t.name ORDER BY t.name")
+    List<TagCountRow> selectPublishedCounts();
+
+    @Select("SELECT t.id AS id, t.name AS name, COUNT(pt.post_id) AS post_count "
+            + "FROM tag t LEFT JOIN post_tag pt ON pt.tag_id = t.id "
+            + "GROUP BY t.id, t.name ORDER BY t.name")
+    List<TagCountRow> selectAllCounts();
+}

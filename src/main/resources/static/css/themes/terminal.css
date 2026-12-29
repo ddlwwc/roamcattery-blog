@@ -242,3 +242,12 @@ body.theme-terminal .site-footer {
         padding: 18px 16px;
     }
 }
+
+.theme-terminal .t-terminal-masonry,
+.theme-terminal .discovery-masonry {
+    column-width: 300px;
+}
+
+.theme-terminal .t-terminal-list-card {
+    border-radius: 0; border: 1px dashed var(--border); font-family: var(--font-mono);
+}

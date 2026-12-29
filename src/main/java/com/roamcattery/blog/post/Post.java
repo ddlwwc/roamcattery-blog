@@ -1,10 +1,13 @@
 package com.roamcattery.blog.post;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 
 @TableName("post")
@@ -18,6 +21,7 @@ public class Post {
     private String title;
     private String summary;
     private String contentMd;
+    private String contentText;
     private String kind;
     private String filePath;
     private String sourcePath;
@@ -27,6 +31,8 @@ public class Post {
     private LocalDateTime publishedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    @TableField(exist = false)
+    private List<Tag> tags = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -58,6 +64,14 @@ public class Post {
 
     public void setContentMd(String contentMd) {
         this.contentMd = contentMd;
+    }
+
+    public String getContentText() {
+        return contentText;
+    }
+
+    public void setContentText(String contentText) {
+        this.contentText = contentText;
     }
 
     public String getKind() {
@@ -126,6 +140,14 @@ public class Post {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public List<Tag> getTags() {
+        return tags;
+    }
+
+    public void setTags(List<Tag> tags) {
+        this.tags = tags == null ? new ArrayList<>() : tags;
     }
 
     public String getPublishedAtInput() {

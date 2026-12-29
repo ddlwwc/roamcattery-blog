@@ -189,3 +189,12 @@ body.theme-midnight .pagination a {
         font-size: 1.8rem;
     }
 }
+
+.theme-midnight .t-midnight-masonry,
+.theme-midnight .discovery-masonry {
+    column-width: 280px;
+}
+
+.theme-midnight .t-midnight-list-card {
+    border-left: 2px solid var(--accent); border-radius: 14px;
+}

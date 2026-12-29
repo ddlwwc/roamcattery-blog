@@ -210,6 +210,14 @@ body.theme-classic .site-footer {
     background: transparent;
 }
 
+.masonry .t-classic-post {
+    display: block;
+}
+
+.masonry .t-classic-post-date {
+    margin-bottom: 6px;
+}
+
 @media (max-width: 720px) {
     .t-classic-layout {
         grid-template-columns: 1fr;
@@ -226,4 +234,13 @@ body.theme-classic .site-footer {
         grid-template-columns: 1fr;
         gap: 4px;
     }
+}
+
+.theme-classic .t-classic-masonry,
+.theme-classic .discovery-masonry {
+    column-width: 250px;
+}
+
+.theme-classic .t-classic-list-card {
+    border-left: 3px solid var(--accent); border-radius: 4px;
 }

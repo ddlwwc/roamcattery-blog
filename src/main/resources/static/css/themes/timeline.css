@@ -199,6 +199,20 @@ body.theme-timeline .dir-chips a.active {
     color: #ffffff;
 }
 
+.masonry .t-timeline-item {
+    display: block;
+}
+
+.masonry .t-timeline-rail {
+    justify-content: flex-start;
+    padding-top: 0;
+    margin-bottom: 6px;
+}
+
+.masonry .t-timeline-card {
+    margin-top: 4px;
+}
+
 @media (max-width: 680px) {
     .t-timeline-list::before {
         left: 5px;
@@ -223,4 +237,13 @@ body.theme-timeline .dir-chips a.active {
     .t-timeline-article {
         padding: 20px 18px;
     }
+}
+
+.theme-timeline .t-timeline-masonry,
+.theme-timeline .discovery-masonry {
+    column-width: 250px;
+}
+
+.theme-timeline .t-timeline-list-card {
+    border-left: 4px solid var(--accent); border-radius: 12px;
 }

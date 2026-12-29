@@ -1,8 +1,24 @@
 package com.roamcattery.blog.post;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface PostMapper extends BaseMapper<Post> {
+
+    @Update("UPDATE post SET dir_path = #{dirPath} WHERE id = #{id}")
+    int updateDirPath(@Param("id") long id, @Param("dirPath") String dirPath);
+
+    @Select("SELECT COUNT(*) FROM post WHERE dir_path = #{dirPath} OR LEFT(dir_path, CHAR_LENGTH(#{prefix})) = #{prefix}")
+    long countByDirPrefix(@Param("dirPath") String dirPath, @Param("prefix") String prefix);
+
+    @Select("SELECT dir_path AS dir_path, COUNT(*) AS post_count FROM post GROUP BY dir_path")
+    List<DirCountRow> selectDirCounts();
+
+    @Select("SELECT DISTINCT dir_path FROM post WHERE dir_path IS NOT NULL AND dir_path <> ''")
+    List<String> selectDistinctNonEmptyDirs();
 }

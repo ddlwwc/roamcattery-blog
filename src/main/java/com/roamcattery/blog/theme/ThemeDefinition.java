@@ -45,4 +45,8 @@ public class ThemeDefinition {
     public String getPostTemplate() {
         return "themes/" + id + "/post";
     }
+
+    public String getListTemplate() {
+        return "themes/" + id + "/list";
+    }
 }

@@ -229,3 +229,12 @@ body.theme-sidebar-right {
         display: none;
     }
 }
+
+.theme-sidebar-right .t-sidebar-right-masonry,
+.theme-sidebar-right .discovery-masonry {
+    column-width: 240px;
+}
+
+.theme-sidebar-right .t-sidebar-right-list-card {
+    border-top: 2px solid var(--accent); border-radius: 10px;
+}

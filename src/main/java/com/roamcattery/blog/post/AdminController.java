@@ -1,9 +1,10 @@
 package com.roamcattery.blog.post;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.roamcattery.blog.config.JwtService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import com.roamcattery.blog.config.JwtService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
@@ -32,6 +33,8 @@ public class AdminController {
     private static final String SESSION_OAUTH_REDIRECT_URI = "GITEE_OAUTH_REDIRECT_URI";
 
     private final PostService postService;
+    private final TagService tagService;
+    private final DirectoryService directoryService;
     private final FileStorageService fileStorageService;
     private final UploadService uploadService;
     private final GiteeSyncService giteeSyncService;
@@ -40,13 +43,17 @@ public class AdminController {
     private final int pageSize;
 
     public AdminController(PostService postService,
+                           TagService tagService,
+                           DirectoryService directoryService,
                            FileStorageService fileStorageService,
                            UploadService uploadService,
                            GiteeSyncService giteeSyncService,
                            JwtService jwtService,
                            @Value("${blog.admin.password:}") String adminPassword,
-                           @Value("${blog.page-size:10}") int pageSize) {
+                           @Value("${blog.page-size:12}") int pageSize) {
         this.postService = postService;
+        this.tagService = tagService;
+        this.directoryService = directoryService;
         this.fileStorageService = fileStorageService;
         this.uploadService = uploadService;
         this.giteeSyncService = giteeSyncService;
@@ -85,8 +92,16 @@ public class AdminController {
     }
 
     @GetMapping
-    public String list(@RequestParam(defaultValue = "1") long page, Model model) {
-        model.addAttribute("page", postService.pageAll(Math.max(1, page), pageSize));
+    public String list(@RequestParam(defaultValue = "1") long page,
+                       @RequestParam(required = false) String q,
+                       Model model) {
+        String keyword = q == null ? "" : q.trim();
+        IPage<Post> result = keyword.isEmpty()
+                ? postService.pageAll(Math.max(1, page), pageSize)
+                : postService.searchAll(keyword, Math.max(1, page), pageSize);
+        tagService.fillTags(result.getRecords());
+        model.addAttribute("page", result);
+        model.addAttribute("q", keyword);
         return "admin/list";
     }
 
@@ -95,6 +110,8 @@ public class AdminController {
         Post post = new Post();
         post.setPublishedAt(LocalDateTime.now().withSecond(0).withNano(0));
         model.addAttribute("post", post);
+        model.addAttribute("tagNames", "");
+        addFormOptions(model);
         return "admin/form";
     }
 
@@ -104,12 +121,18 @@ public class AdminController {
         if (post == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        List<Tag> tags = tagService.tagsOfPost(id);
+        post.setTags(tags);
         model.addAttribute("post", post);
+        model.addAttribute("tagNames", tags.stream().map(Tag::getName).reduce((a, b) -> a + ", " + b).orElse(""));
+        addFormOptions(model);
         return "admin/form";
     }
 
     @PostMapping("/posts/save")
-    public String save(Post post, Model model) {
+    public String save(Post post,
+                       @RequestParam(required = false) String tagNames,
+                       Model model) {
         Post existing = post.getId() == null ? null : postService.get(post.getId());
         if (post.getId() != null && existing == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -118,16 +141,23 @@ public class AdminController {
         if (pdf) {
             post.setKind("PDF");
         }
+        String rawDir = post.getDirPath() == null ? "" : post.getDirPath();
+        String normalizedDir;
+        List<String> parsedTags;
+        try {
+            normalizedDir = directoryService.normalize(rawDir);
+            parsedTags = tagService.parseNames(tagNames);
+        } catch (IllegalArgumentException e) {
+            return formError(post, tagNames, e.getMessage(), model);
+        }
         if (post.getTitle() == null || post.getTitle().isBlank()) {
-            model.addAttribute("error", "标题不能为空");
-            return "admin/form";
+            return formError(post, tagNames, "标题不能为空", model);
         }
         if (!pdf && (post.getContentMd() == null || post.getContentMd().isBlank())) {
-            model.addAttribute("error", "正文不能为空");
-            return "admin/form";
+            return formError(post, tagNames, "正文不能为空", model);
         }
         post.setTitle(post.getTitle().trim());
-        post.setDirPath(existing == null || existing.getDirPath() == null ? "" : existing.getDirPath());
+        post.setDirPath(directoryService.ensureDirectories(normalizedDir));
         if (pdf) {
             post.setKind(existing.getKind());
             post.setFilePath(existing.getFilePath());
@@ -142,6 +172,7 @@ public class AdminController {
             post.setSummary(post.getSummary().trim());
         }
         postService.save(post);
+        tagService.assignTags(post.getId(), parsedTags);
         return "redirect:/admin";
     }
 
@@ -302,6 +333,18 @@ public class AdminController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return task;
+    }
+
+    private void addFormOptions(Model model) {
+        model.addAttribute("allTags", tagService.findAll());
+        model.addAttribute("directoryPaths", directoryService.allPaths());
+    }
+
+    private String formError(Post post, String tagNames, String error, Model model) {
+        model.addAttribute("error", error);
+        model.addAttribute("tagNames", tagNames == null ? "" : tagNames);
+        addFormOptions(model);
+        return "admin/form";
     }
 
     private static String redirectUri(HttpServletRequest request) {

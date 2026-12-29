@@ -22,11 +22,27 @@
                 <input type="checkbox" th:field="*{draft}"> 存为草稿
             </label>
         </div>
+        <div class="form-row">
+            <label>所在目录（留空为未分类）
+                <input type="text" name="dirPath" th:value="${post.dirPath}" list="directoryList"
+                       placeholder="例如 Java/Spring">
+                <datalist id="directoryList">
+                    <option th:each="d : ${directoryPaths}" th:value="${d}">目录</option>
+                </datalist>
+            </label>
+            <label>标签（多个用逗号分隔）
+                <input type="text" name="tagNames" th:value="${tagNames}" list="tagList"
+                       placeholder="例如 Java, Spring">
+                <datalist id="tagList">
+                    <option th:each="t : ${allTags}" th:value="${t.name}">标签</option>
+                </datalist>
+            </label>
+        </div>
         <label th:if="${!post.pdf}">正文（Markdown）
             <textarea th:field="*{contentMd}" rows="22" required
                       placeholder="支持 Markdown：标题、列表、代码块、表格、链接..."></textarea>
         </label>
-        <p class="hint" th:if="${post.pdf}">这是一个 PDF 文章，附件内容保持不变；可以在这里修改标题、摘要、发布日期或草稿状态。</p>
+        <p class="hint" th:if="${post.pdf}">这是一个 PDF 文章，附件内容保持不变；可以在这里修改标题、摘要、发布日期、所在目录、标签或草稿状态。</p>
         <div class="form-actions">
             <button type="submit" class="button">保存</button>
             <a th:href="@{/admin}">取消</a>
