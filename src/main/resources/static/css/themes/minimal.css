@@ -1,0 +1,227 @@
+:root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #fafafa;
+    --text: #111111;
+    --text-soft: #444444;
+    --muted: #9ca3af;
+    --border: #e5e7eb;
+    --accent: #111111;
+    --accent-hover: #555555;
+    --accent-soft: #f5f5f5;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --success-bg: #f6fbf7;
+    --success-border: #d1e7d8;
+    --success-text: #1f5c35;
+    --code-bg: #f4f4f5;
+    --code-ink: #111111;
+    --pre-bg: #111111;
+    --pre-text: #f4f4f5;
+    --radius: 0px;
+    --radius-sm: 0px;
+    --shadow: none;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-heading: var(--font-body);
+}
+
+body.theme-minimal {
+    background: var(--bg);
+    color: var(--text);
+}
+
+.t-minimal-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.t-minimal-top {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 22px 20px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.t-minimal-header .brand {
+    color: var(--text);
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+}
+
+.t-minimal-main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 64px 20px 88px;
+}
+
+.t-minimal-hero {
+    margin-bottom: 48px;
+}
+
+.t-minimal-eyebrow {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+}
+
+.t-minimal-hero h1 {
+    margin: 0 0 12px;
+    font-size: 2.3rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+}
+
+.t-minimal-hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+.t-minimal-list {
+    border-top: 1px solid var(--border);
+}
+
+.t-minimal-item {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 16px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.t-minimal-num {
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    padding-top: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.t-minimal-item h2 {
+    margin: 0 0 8px;
+    font-size: 1.28rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+}
+
+.t-minimal-item h2 a {
+    color: var(--text);
+}
+
+.t-minimal-item h2 a:hover {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.t-minimal-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.t-minimal-item p {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 0.93rem;
+    line-height: 1.8;
+}
+
+.t-minimal-article {
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.t-minimal-article h1 {
+    margin: 0 0 14px;
+    font-size: 2.05rem;
+    font-weight: 300;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+}
+
+.t-minimal-article .post-meta-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.t-minimal-article .post-summary {
+    margin: 0 0 32px;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.8;
+}
+
+body.theme-minimal .dir-chips a {
+    border-radius: 0;
+    border-color: transparent;
+    background: transparent;
+    padding: 4px 0;
+    margin-right: 14px;
+    color: var(--muted);
+    border-bottom: 1px solid transparent;
+}
+
+body.theme-minimal .dir-chips a:hover {
+    border-color: transparent;
+    color: var(--text);
+}
+
+body.theme-minimal .dir-chips a.active {
+    background: transparent;
+    color: var(--text);
+    border-bottom-color: var(--text);
+    border-radius: 0;
+}
+
+body.theme-minimal .dir-chips a.active .count {
+    color: var(--text);
+}
+
+body.theme-minimal .site-footer {
+    background: transparent;
+    border-top: 1px solid var(--border);
+}
+
+body.theme-minimal .pagination a {
+    color: var(--text);
+}
+
+body.theme-minimal .post-body h2 {
+    border-bottom-color: var(--border);
+}
+
+@media (max-width: 640px) {
+    .t-minimal-main {
+        padding: 40px 20px 64px;
+    }
+
+    .t-minimal-hero h1 {
+        font-size: 1.8rem;
+    }
+
+    .t-minimal-item {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}

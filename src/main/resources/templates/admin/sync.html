@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Gitee 仓库同步')}"></head>
+<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <div class="admin-bar">
+        <h1>Gitee 仓库同步</h1>
+        <div class="admin-actions">
+            <a class="button ghost" th:href="@{/admin}">← 返回文章管理</a>
+        </div>
+    </div>
+
+    <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
+    <div class="error" th:if="${errors != null and !errors.isEmpty()}">
+        <ul>
+            <li th:each="e : ${errors}" th:text="${e}">错误</li>
+        </ul>
+    </div>
+
+    <form method="post" th:action="@{/admin/sync/config}" class="stack card">
+        <div class="oauth-status">
+            <span class="badge" th:classappend="${config.connected} ? ' published' : ' draft'"
+                  th:text="${config.connected} ? '已授权' : '未授权'">未授权</span>
+            <span th:if="${config.connected and !config.login.isEmpty()}"
+                  th:text="'Gitee 账号：' + ${config.login}">Gitee 账号</span>
+        </div>
+        <p class="hint" th:if="${!config.connected}">
+            还没有授权 Gitee。<strong>Client ID / Client Secret 不是 Gitee 用户名和密码</strong>，
+            需要先在 Gitee 创建第三方应用后获取。
+        </p>
+        <p class="hint">
+            创建步骤：打开
+            <a href="https://gitee.com/oauth/applications/new" target="_blank" rel="noopener">Gitee 第三方应用</a>
+            → 创建应用 → 应用回调地址填 <code th:text="${redirectUri}">http://localhost:8080/admin/gitee/callback</code>
+            （必须与浏览器访问后台的地址完全一致；用 127.0.0.1 打开就填 127.0.0.1）→ 权限勾选 projects
+            → 提交后复制应用详情页的 Client ID 和 Client Secret 填入下方。
+        </p>
+
+        <div class="form-row">
+            <label>Gitee 应用 Client ID（不是 Gitee 用户名）
+                <input type="text" name="clientId" th:value="${config.clientId}" autocomplete="off"
+                       placeholder="应用详情页的 Client ID">
+            </label>
+            <label>Gitee 应用 Client Secret（不是账号密码）
+                <input type="password" name="clientSecret" value="" autocomplete="new-password"
+                       th:placeholder="${config.clientSecretConfigured} ? '已保存，留空保持不变' : 'Gitee 应用 Client Secret'">
+            </label>
+        </div>
+        <label>仓库（owner/repo）
+            <input type="text" name="repo" th:value="${config.repo}" required
+                   placeholder="ddlwwc/roamcattery-blog">
+        </label>
+        <div class="form-row">
+            <label>分支
+                <input type="text" name="branch" th:value="${config.branch}" required placeholder="master">
+            </label>
+            <label>Markdown 所在目录（留空为根目录）
+                <input type="text" name="path" th:value="${config.path}" placeholder="posts">
+            </label>
+        </div>
+        <p class="hint">
+            同步会拉取目录下的 .md / .markdown / .txt（含子目录，忽略隐藏目录），
+            并保留 Gitee 仓库里的目录结构到博客首页目录树；同一仓库路径的文章再次同步时更新，不会重复创建，也不会自动删除已有文章。
+        </p>
+        <div class="form-actions">
+            <button type="submit" th:formaction="@{/admin/sync/config}" class="button ghost">保存配置</button>
+            <button type="submit" th:formaction="@{/admin/gitee/authorize}" class="button">保存并授权 Gitee</button>
+        </div>
+    </form>
+
+    <div class="card token-login">
+        <h2>或使用 Gitee 私人令牌登录</h2>
+        <p class="hint">
+            不想创建 OAuth 应用时，可以在
+            <a href="https://gitee.com/profile/personal_access_tokens" target="_blank" rel="noopener">Gitee 私人令牌</a>
+            页面生成令牌（权限勾选 projects），粘贴到下方即可。令牌保存在站内数据库，
+            登录后重启服务仍然有效，点击下方“取消 Gitee 登录/授权”可清除。
+        </p>
+        <form method="post" th:action="@{/admin/gitee/token}" class="stack">
+            <label>Gitee 私人令牌
+                <input type="password" name="token" value="" autocomplete="new-password" required
+                       placeholder="粘贴 Gitee 私人令牌">
+            </label>
+            <div class="form-actions">
+                <button type="submit" class="button">保存并验证令牌</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card sync-run">
+        <h2>同步文章</h2>
+        <p class="hint">
+            点击后立即开始后台多线程同步（默认 6 个并发），不会卡住当前页面；
+            可在监控页查看实时进度、失败明细和最近任务。
+        </p>
+        <form method="post" th:action="@{/admin/sync}" class="form-actions">
+            <button type="submit" class="button" th:disabled="${!config.connected}">开始同步</button>
+            <a class="button ghost" th:href="@{/admin/sync/monitor}">查看同步监控</a>
+            <span class="hint" th:if="${!config.connected}">请先完成 Gitee 授权</span>
+        </form>
+    </div>
+
+    <form th:if="${config.connected}" method="post" th:action="@{/admin/gitee/disconnect}" class="disconnect">
+        <button type="submit" class="link danger">取消 Gitee 登录/授权</button>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

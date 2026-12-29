@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Roamcattery'">Roamcattery</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/themes/{id}.css(id=${activeTheme != null ? activeTheme.id : 'classic'})}">
+</head>
+<body>
+<th:block th:fragment="themeSwitcher">
+    <form class="theme-switcher" method="post" th:action="@{/theme}">
+        <input type="hidden" name="redirect" th:value="${currentUrl != null ? currentUrl : '/'}">
+        <label>
+            <span class="theme-switcher-label">主题</span>
+            <select name="theme" aria-label="切换主题" onchange="this.form.submit()">
+                <option value="" th:selected="${visitorThemeId == null or visitorThemeId == ''}">跟随默认</option>
+                <option th:each="t : ${themes}" th:value="${t.id}" th:text="${t.name}"
+                        th:selected="${visitorThemeId != null and visitorThemeId == t.id}">主题</option>
+            </select>
+        </label>
+        <span class="theme-switcher-current"
+              th:text="'当前：' + ${activeTheme != null ? activeTheme.name : '经典文档'}">当前：经典文档</span>
+        <noscript><button type="submit">切换</button></noscript>
+    </form>
+</th:block>
+
+<nav th:fragment="siteNav" class="site-nav">
+    <a th:href="@{/}">首页</a>
+    <a th:href="@{/themes}">主题</a>
+    <a th:href="@{/admin}">管理</a>
+    <th:block th:replace="~{fragments :: themeSwitcher}"></th:block>
+</nav>
+
+<header th:fragment="header" class="site-header">
+    <div class="container header-inner">
+        <a class="brand" th:href="@{/}">Roamcattery</a>
+        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+    </div>
+</header>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="container">© 2026 Roamcattery · 记录技术与生活</div>
+</footer>
+
+<nav th:fragment="pagination(page, currentDir)" class="pagination" th:if="${page.pages > 1}">
+    <a th:if="${page.current > 1}" th:href="@{/(page=${page.current - 1}, dir=${currentDir})}">← 上一页</a>
+    <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
+    <a th:if="${page.current < page.pages}" th:href="@{/(page=${page.current + 1}, dir=${currentDir})}">下一页 →</a>
+</nav>
+
+<ul th:fragment="dirTreeList(dirTree, currentDir)" class="dir-tree">
+    <li>
+        <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">
+            全部文章 <span class="count" th:text="${totalPublished}">0</span>
+        </a>
+    </li>
+    <li th:each="node : ${dirTree}">
+        <a th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path} ? 'active'"
+           th:style="'--depth:' + ${node.depth}">
+            <span th:text="${node.name}">目录</span>
+            <span class="count" th:text="${node.totalCount}">0</span>
+        </a>
+    </li>
+</ul>
+
+<nav th:fragment="dirChips(dirTree, currentDir)" class="dir-chips" th:if="${!dirTree.isEmpty()}">
+    <a th:href="@{/(dir='')}" th:classappend="${currentDir.isEmpty()} ? 'active'">全部</a>
+    <a th:each="node : ${dirTree}" th:href="@{/(dir=${node.path})}"
+       th:classappend="${currentDir == node.path} ? 'active'">
+        <span th:text="${node.name}">目录</span><span class="count" th:text="${node.totalCount}">0</span>
+    </a>
+</nav>
+
+<div th:fragment="pdfBlock(post)" class="pdf-box" th:if="${post.pdf}">
+    <iframe class="pdf-viewer" th:src="@{/files/{id}(id=${post.id})}" title="PDF 预览"></iframe>
+    <p class="pdf-open">
+        <a th:href="@{/files/{id}(id=${post.id})}" target="_blank" rel="noopener">在新标签页打开 / 下载 PDF</a>
+    </p>
+</div>
+
+<footer th:fragment="themeFooter" class="site-footer">
+    <div class="container">© 2026 Roamcattery · 记录技术与生活</div>
+</footer>
+</body>
+</html>

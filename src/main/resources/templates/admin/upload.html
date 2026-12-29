@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('上传文章')}"></head>
+<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <div class="admin-bar">
+        <h1>上传文章</h1>
+        <div class="admin-actions">
+            <a class="button ghost" th:href="@{/admin}">← 返回文章管理</a>
+        </div>
+    </div>
+
+    <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
+    <div class="error" th:if="${errors != null and !errors.isEmpty()}">
+        <ul>
+            <li th:each="e : ${errors}" th:text="${e}">错误</li>
+        </ul>
+    </div>
+
+    <form method="post" th:action="@{/admin/upload}" enctype="multipart/form-data" class="stack card">
+        <label>选择文章文件（可多选）
+            <input type="file" name="files" multiple
+                   accept=".md,.markdown,.txt,.pdf,text/markdown,text/plain,application/pdf">
+        </label>
+        <p class="hint">
+            支持 Markdown（.md / .markdown）、纯文本（.txt）和 PDF（.pdf），可一次选择多个文件。
+            单个 PDF 最大 50MB，Markdown 最大 2MB；PDF 保存在站内并在文章页嵌入预览。
+            Markdown 有标题（首行 # 标题）时优先用标题，否则用文件名。
+        </p>
+        <div class="form-actions">
+            <button type="submit" class="button">上传</button>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

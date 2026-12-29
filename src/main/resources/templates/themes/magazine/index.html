@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('首页')}"></head>
+<body class="public-page theme-magazine" th:attr="data-theme=${activeTheme.id}">
+<header class="t-magazine-masthead">
+    <div class="t-magazine-masthead-inner">
+        <div class="t-magazine-topline">
+            <span>THE ROAMCATTERY REVIEW</span>
+            <span>技术与生活</span>
+        </div>
+        <a class="brand" th:href="@{/}">Roamcattery</a>
+        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+    </div>
+</header>
+<main class="t-magazine-main">
+    <div class="empty" th:if="${page.records.isEmpty()}">
+        <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
+    </div>
+    <section class="t-magazine-cover" th:if="${!page.records.isEmpty()}">
+        <th:block th:with="lead=${page.records[0]}">
+            <p class="t-magazine-kicker">FEATURED STORY</p>
+            <h1><a th:href="@{/posts/{id}(id=${lead.id})}" th:text="${lead.title}">头条文章</a></h1>
+            <p class="t-magazine-deck" th:if="${lead.summary != null and !lead.summary.isBlank()}"
+               th:text="${lead.summary}">头条摘要</p>
+            <div class="t-magazine-lead-meta">
+                <time th:text="${lead.publishedDate}">2026-01-01</time>
+                <span class="badge pdf" th:if="${lead.pdf}">PDF</span>
+                <span class="dir-tag" th:if="${lead.dirPath != null and !lead.dirPath.isEmpty()}"
+                      th:text="${lead.dirPath}">目录</span>
+            </div>
+        </th:block>
+    </section>
+    <th:block th:replace="~{fragments :: dirChips(${dirTree}, ${currentDir})}"></th:block>
+    <div class="dir-current" th:if="${!currentDir.isEmpty()}">
+        当前目录：<code th:text="${currentDir}">posts</code>
+    </div>
+    <div class="t-magazine-grid" th:if="${page.records.size() > 1}">
+        <th:block th:each="post, iter : ${page.records}">
+            <article class="t-magazine-card" th:if="${iter.index > 0}">
+                <p class="t-magazine-card-num" th:text="'No.' + ${iter.index}">No.1</p>
+                <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
+                <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
+                <div class="t-magazine-card-meta">
+                    <time th:text="${post.publishedDate}">2026-01-01</time>
+                    <span class="badge pdf" th:if="${post.pdf}">PDF</span>
+                    <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
+                          th:text="${post.dirPath}">目录</span>
+                </div>
+            </article>
+        </th:block>
+    </div>
+    <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
+</main>
+<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+</body>
+</html>

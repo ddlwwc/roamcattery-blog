@@ -1,39 +1,129 @@
 # roamcattery-blog
 
-#### 介绍
-{**以下是 Gitee 平台说明，您可以替换此简介**
-Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN）。专为开发者提供稳定、高效、安全的云端软件开发协作平台
-无论是个人、团队、或是企业，都能够用 Gitee 实现代码托管、项目管理、协作开发。企业项目请看 [https://gitee.com/enterprises](https://gitee.com/enterprises)}
+基于 Java 25 + Spring Boot + MyBatis-Plus + MySQL 的个人博客。
 
-#### 软件架构
-软件架构说明
+## 技术栈
 
+- Java 25
+- Spring Boot 3.5.16
+- Maven（含 Maven Wrapper：`./mvnw`）
+- MyBatis-Plus 3.5.17（分页插件 `mybatis-plus-jsqlparser`）
+- Thymeleaf 服务端渲染 + 原生 CSS
+- MySQL 8（默认 `jdbc:mysql://127.0.0.1:3306/roamcattery_blog`，`root` / `123456`）
+- commonmark 0.24.0（Markdown 渲染）
 
-#### 安装教程
+## 功能
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+- 首页文章列表（分页，仅展示已发布文章），带 Gitee 仓库同步来的目录树，可按目录筛选
+- 文章详情页（Markdown 渲染为 HTML；PDF 文章在页面内嵌入浏览器 PDF 预览）
+- 10 套主题与主题切换：每套主题拥有独立的首页/文章页模板与独立样式，布局、配色、字体风格各不相同
+- 后台 `/admin`：口令登录（JWT Cookie，重启服务后仍保持登录）、新建/编辑/删除文章、草稿
+- 后台 `/admin/upload`：批量上传文章文件（`.md` / `.markdown` / `.txt` / `.pdf`）
+- 后台 `/admin/sync`：Gitee OAuth 授权登录，配置仓库 / 分支 / 目录后拉取 Markdown 文章并增量同步，保留仓库目录结构
+- 首次启动自动建表（`schema.sql`）并在空库时写入两篇示例文章
 
-#### 使用说明
+## 主题切换
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+- 全站提供 10 套主题：`classic`（经典文档）、`sidebar-left`（左侧目录）、`sidebar-right`（右侧索引）、`gallery`（卡片画廊）、`magazine`（杂志封面）、`timeline`（时间轴）、`terminal`（终端）、`midnight`（暗夜极简）、`newspaper`（复古报纸）、`minimal`（极简留白）。
+- 公开页面顶部提供主题切换器，选择后写入 `blog_theme` Cookie（365 天、`HttpOnly`、`SameSite=Lax`）并返回当前页面；选择「跟随默认」清除该 Cookie。
+- 公开路由 `/themes` 为主题广场，展示全部主题的说明、配色与一键切换入口。
+- 主题生效优先级：有效的访客主题偏好 > 默认主题（`site_setting` 的 `theme` 键） > `classic`；非法值自动回退。
+- 管理员在后台 `/admin/themes`（文章管理页顶部「主题」入口）管理默认主题，设置立即对无个人偏好及新访客生效。
+- 所有公开页面（首页、文章详情/PDF、主题广场、404 错误页）与后台管理页面都加载当前主题样式；后台保持统一操作布局，仅配色、字体与组件风格跟随主题。
 
-#### 参与贡献
+## 快速开始
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+1. 创建数据库（首次）：
 
+   ```sql
+   CREATE DATABASE IF NOT EXISTS roamcattery_blog
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+   ```
 
-#### 特技
+2. 启动：
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+   如果本机已安装 Maven，也可以 `mvn spring-boot:run`。
+
+3. 访问：
+
+   - 博客首页：<http://localhost:8080/>
+   - 后台管理：<http://localhost:8080/admin>
+   - 默认管理口令：`admin123`（生产环境请用环境变量修改）
+
+## 文章上传
+
+- 进入后台「上传文章」，可一次选择多个文件。
+- `.md` / `.markdown` / `.txt` 作为 Markdown 文章导入：标题取首个 `# 标题`，没有则用文件名；摘要自动截取正文前 140 字；单个文件最大 2MB。
+- `.pdf` 保存到 `data/uploads/`（可通过 `BLOG_UPLOAD_DIR` 修改），生成一篇 PDF 文章，首页和文章页带 PDF 标识并嵌入预览；单个 PDF 最大 50MB，单次请求最大 200MB。
+- 不支持的文件类型会跳过并在页面提示，不影响同批其它文件。
+
+## Gitee OAuth 授权与仓库同步
+
+Gitee 同步支持两种登录方式（任选其一）：
+
+### 方式一：Gitee OAuth 授权登录
+
+1. 在 [Gitee 第三方应用](https://gitee.com/oauth/applications/new) 创建应用（权限勾选 `projects`），应用回调地址填写后台同步页显示的回调地址，默认是 `http://localhost:8080/admin/gitee/callback`（必须完全一致）。
+   注意：Client ID / Client Secret 是第三方应用详情页里的应用凭据，不是 Gitee 用户名和账号密码。
+2. 进入后台「Gitee 同步」，填写 Client ID、Client Secret、仓库（`owner/repo`，默认 `ddlwwc/roamcattery-blog`）、分支（默认 `master`）、Markdown 所在目录（默认 `posts`，留空为仓库根目录）。
+3. 点击「保存并授权 Gitee」，在 Gitee 授权页登录并同意授权，回调后页面显示已授权账号。
+4. 点击「开始同步」。
+
+### 方式二：Gitee 私人令牌登录
+
+1. 在 [Gitee 私人令牌](https://gitee.com/profile/personal_access_tokens) 页面生成个人访问令牌，权限勾选 `projects`。
+2. 在后台「Gitee 同步」的「或使用 Gitee 私人令牌登录」卡片粘贴令牌，点击「保存并验证令牌」，页面提示已登录账号即可。
+3. 点击「开始同步」。令牌保存在 `site_setting` 表中，重启服务仍然有效；点击「取消 Gitee 登录/授权」可清除。
+
+同步规则：
+
+- 同步范围是所选目录及其子目录下的 `.md` / `.markdown` / `.txt`，忽略 `.` 开头的隐藏目录/文件
+- 按 Gitee 仓库中的目录结构保存文章（`post.dir_path`），首页左侧目录树展示并可点击目录筛选（包含子目录文章）
+- 同一仓库路径的文章按 `仓库/路径` 识别：首次同步新增，再次同步更新标题、摘要、正文和目录；不重复创建，也不自动删除已有文章
+- 同步不会覆盖新建/上传的非同步文章；PDF 不参与仓库同步
+- 点击「开始同步」后立即返回并进入监控页（`/admin/sync/monitor`），后台用线程池并发拉取文件（默认 6 并发，可用 `GITEE_SYNC_THREADS` 调整，范围 1-16）；监控页每 0.8 秒刷新进度条、总数/已处理/新增/更新/失败计数和失败明细，并保留最近 10 个任务记录（仅内存，重启后清空）
+- 同一时间只允许一个同步任务运行；运行中再次点击会提示稍后再试
+- OAuth 令牌保存在 `site_setting` 表，access_token 过期前会自动用 refresh_token 刷新；失效时在同步页重新点击授权即可
+- 后台可点击「取消 Gitee 登录/授权」清除登录令牌
+
+## 配置
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DB_USERNAME` | `root` | MySQL 用户 |
+| `DB_PASSWORD` | `123456` | MySQL 密码 |
+| `SERVER_PORT` | `8080` | 服务端口 |
+| `BLOG_ADMIN_PASSWORD` | `admin123` | 后台口令，留空则禁用后台 |
+| `BLOG_SEED_DEMO` | `true` | 空库首次启动时是否写入示例文章 |
+| `BLOG_UPLOAD_DIR` | `data/uploads` | PDF 附件保存目录 |
+| `BLOG_JWT_SECRET` | 空 | JWT 签名密钥；留空则首次启动时随机生成并保存到 `site_setting` 表的 `jwt.secret`，重启后继续使用 |
+| `BLOG_JWT_EXPIRE_DAYS` | `365` | 后台登录 JWT 有效天数 |
+| `GITEE_SYNC_THREADS` | `6` | Gitee 同步的并发线程数（1-16） |
+
+数据库连接串在 `src/main/resources/application.yml` 的 `spring.datasource.url` 中，默认库名 `roamcattery_blog`。
+
+## 目录结构
+
+```
+src/main/java/com/roamcattery/blog/
+├── BlogApplication.java
+├── config/        # MyBatis-Plus 分页、后台登录拦截、示例数据
+├── post/          # 文章实体 / Mapper / Service / Controller / 上传 / Gitee OAuth 同步 / 目录树
+└── render/        # Markdown 渲染
+src/main/resources/
+├── application.yml
+├── schema.sql
+├── static/css/style.css
+└── templates/     # Thymeleaf 页面（首页、详情、后台、上传、同步）
+```
+
+## 说明
+
+- 后台使用 JWT 登录：登录后签发 JWT 存入 `blog_admin_token` Cookie（`HttpOnly` + `SameSite=Lax`，默认 365 天）；JWT 签名密钥持久化在数据库，所以重启服务不需要重新登录；点击后台「退出」会清除 Cookie，需要重新登录。OAuth 授权流程中的 state 仍临时使用 HttpSession（重启服务不影响已登录状态）。
+- `schema.sql` 每次启动执行（`CREATE TABLE IF NOT EXISTS`，幂等）。
+- 草稿不会出现在首页，也不能通过 `/posts/{id}` 或 `/files/{id}` 公开访问。
+- 旧版本数据库升级需要手动补列：`post` 表新增 `kind`、`file_path`、`source_path`、`dir_path` 和唯一索引 `uk_post_source`，并新增 `site_setting` 表；Gitee OAuth 相关配置与令牌也保存在 `site_setting` 表中。

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${post.title})}"></head>
+<body class="public-page theme-midnight" th:attr="data-theme=${activeTheme.id}">
+<header class="t-midnight-header">
+    <div class="t-midnight-top">
+        <a class="brand" th:href="@{/}">Roamcattery</a>
+        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+    </div>
+</header>
+<main class="t-midnight-main">
+    <article class="t-midnight-article">
+        <p class="t-midnight-kicker">ARTICLE</p>
+        <h1 th:text="${post.title}">文章标题</h1>
+        <div class="post-meta-line">
+            <time th:text="${post.publishedDate}">2026-01-01</time>
+            <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
+                  th:text="${post.dirPath}">目录</span>
+        </div>
+        <p class="post-summary" th:if="${post.summary != null and !post.summary.isBlank()}"
+           th:text="${post.summary}">摘要</p>
+
+        <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+        <div class="post-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
+
+        <p class="back"><a th:href="@{/}">← 返回首页</a></p>
+    </article>
+</main>
+<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+</body>
+</html>

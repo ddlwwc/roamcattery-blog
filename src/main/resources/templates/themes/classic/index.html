@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('首页')}"></head>
+<body class="public-page theme-classic" th:attr="data-theme=${activeTheme.id}">
+<header class="t-classic-header">
+    <div class="t-classic-header-inner">
+        <a class="brand" th:href="@{/}">Roamcattery</a>
+        <p class="t-classic-tagline">随想与记录 · 技术与生活</p>
+        <th:block th:replace="~{fragments :: siteNav}"></th:block>
+    </div>
+</header>
+<main class="t-classic-main">
+    <section class="t-classic-hero">
+        <h1>随想与记录</h1>
+        <p>关于技术、生活与猫的一些笔记。</p>
+    </section>
+    <div class="t-classic-layout" th:classappend="${dirTree.isEmpty()} ? 'no-sidebar'">
+        <aside class="t-classic-side" th:if="${!dirTree.isEmpty()}">
+            <div class="t-classic-side-title">目录</div>
+            <th:block th:replace="~{fragments :: dirTreeList(${dirTree}, ${currentDir})}"></th:block>
+        </aside>
+        <div class="t-classic-content">
+            <div class="dir-current" th:if="${!currentDir.isEmpty()}">
+                当前目录：<code th:text="${currentDir}">posts</code>
+            </div>
+            <div class="empty" th:if="${page.records.isEmpty()}">
+                <span th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</span>
+            </div>
+            <article class="t-classic-post" th:each="post : ${page.records}">
+                <div class="t-classic-post-date" th:text="${post.publishedDate}">2026-01-01</div>
+                <div class="t-classic-post-content">
+                    <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
+                    <p class="t-classic-post-meta">
+                        <span class="badge pdf" th:if="${post.pdf}">PDF</span>
+                        <span class="dir-tag" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"
+                              th:text="${post.dirPath}">目录</span>
+                    </p>
+                    <p class="t-classic-post-summary"
+                       th:if="${post.summary != null and !post.summary.isBlank()}"
+                       th:text="${post.summary}">摘要</p>
+                </div>
+            </article>
+            <th:block th:replace="~{fragments :: pagination(${page}, ${currentDir})}"></th:block>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: themeFooter}"></th:block>
+</body>
+</html>
