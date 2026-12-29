@@ -124,6 +124,20 @@ Gitee 同步支持两种登录方式（任选其一）：
 
 数据库连接串在 `src/main/resources/application.yml` 的 `spring.datasource.url` 中，默认库名 `roamcattery_blog`。
 
+## Docker 镜像与 Gitee Go 部署
+
+流水线配置在 `.workflow/docker-deploy.yml`（Gitee Go 页面手动点击「运行」触发）：
+
+1. **构建镜像**：Gitee Go 的 Maven 3.9.12 + JDK 25 执行 `mvn -B clean package -DskipTests`，再执行 `mvn -B jib:buildTar -DskipTests`。Jib 插件配置在 `pom.xml` 中（基础镜像 `eclipse-temurin:25-jre`，JVM 参数 `-Xms64m -Xmx256m -XX:MaxMetaspaceSize=192m`），无需 Docker 守护进程或外部镜像仓库，直接产出 Docker 兼容的 `target/jib-image.tar`。
+2. **主机部署**：Gitee Go 把镜像 tar 作为制品下载到目标主机 `~/gitee_go/deploy/output.tar.gz`，部署脚本解包后执行 `docker load`，再用 Docker Compose 启动应用容器。
+
+主机侧约定（首次部署自动创建）：
+
+- 部署目录 `/opt/roamcattery-blog`：`docker-compose.yml`、`.env`（权限 600，首次部署随机生成数据库密码、后台口令和 JWT 密钥，不写入仓库）、`data/uploads`（PDF 附件持久化目录）。
+- 容器名 `roamcattery-blog`，端口 `8091 -> 8080`；镜像标签 `roamcattery-blog:latest` 并保留 `roamcattery-blog:b<流水线构建号>`。
+- 复用主机已有的 `blog-mysql` 容器（通过其所在 Docker 网络访问），只创建独立数据库 `roamcattery_blog` 和账号 `roamcattery`，不会修改已有 `blog` 库和 `blog-app` 容器。
+- 应用通过 `SPRING_DATASOURCE_URL` 环境变量连接容器网络内的 MySQL；后台口令保存在 `/opt/roamcattery-blog/.env` 的 `BLOG_ADMIN_PASSWORD` 中。
+
 ## 目录结构
 
 ```
