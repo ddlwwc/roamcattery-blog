@@ -89,6 +89,7 @@ stages:
       BLOG_ADMIN_PASSWORD=$BLOG_ADMIN_PASSWORD
       BLOG_JWT_SECRET=$BLOG_JWT_SECRET
       BLOG_SEED_DEMO=true
+      PUBLIC_HOST=new.roamcattery.com
       EOF
         umask 022
         log "initialized $DEPLOY_DIR/.env (secrets are not printed)"
@@ -103,6 +104,7 @@ stages:
       : "${DB_PASSWORD:?DB_PASSWORD missing in .env}"
       : "${BLOG_ADMIN_PASSWORD:?BLOG_ADMIN_PASSWORD missing in .env}"
       : "${BLOG_JWT_SECRET:?BLOG_JWT_SECRET missing in .env}"
+      PUBLIC_HOST="${PUBLIC_HOST:-new.roamcattery.com}"
 
       ROOT_PW="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$DB_CONTAINER" | sed -n 's/^MYSQL_ROOT_PASSWORD=//p' | head -n1)"
       [ -n "$ROOT_PW" ] || fail "cannot read MySQL root credentials from $DB_CONTAINER"
@@ -205,6 +207,44 @@ stages:
       fi
 
       log "deployment succeeded: http://127.0.0.1:${APP_PORT}/ -> HTTP 200"
+
+      if command -v nginx >/dev/null 2>&1 && [ -d /etc/nginx/conf.d ]; then
+        NGINX_CONF=/etc/nginx/conf.d/roamcattery-blog.conf
+        cat > "$NGINX_CONF" <<NGINX
+      upstream roamcattery_blog_server {
+          server 127.0.0.1:${APP_PORT};
+      }
+      server {
+          listen 80;
+          server_name ${PUBLIC_HOST};
+          client_max_body_size 200m;
+          location / {
+              proxy_pass http://roamcattery_blog_server;
+              proxy_set_header Host \$host;
+              proxy_set_header X-Real-IP \$remote_addr;
+              proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto \$scheme;
+              proxy_read_timeout 300s;
+          }
+      }
+      NGINX
+        if ! nginx -t >/dev/null 2>&1; then
+          rm -f "$NGINX_CONF"
+          fail "nginx configuration test failed; removed $NGINX_CONF"
+        fi
+        nginx -s reload
+        proxy_code=000
+        for i in $(seq 1 10); do
+          proxy_code="$(curl -s -o /dev/null -m 5 -w '%{http_code}' -H "Host: ${PUBLIC_HOST}" http://127.0.0.1/ || true)"
+          [ "$proxy_code" = "200" ] && break
+          sleep 2
+        done
+        [ "$proxy_code" = "200" ] || fail "nginx public entry check failed: HTTP ${proxy_code}"
+        log "public entry ready: http://${PUBLIC_HOST}/ -> nginx -> 127.0.0.1:${APP_PORT} (HTTP 200)"
+      else
+        log "nginx not found on host; skipped public reverse proxy"
+      fi
+
       docker ps --filter "name=^/${CONTAINER}$" --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
       echo "[deploy] admin credentials are stored only in $DEPLOY_DIR/.env"
     notify: []

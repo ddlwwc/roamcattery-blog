@@ -134,8 +134,9 @@ Gitee 同步支持两种登录方式（任选其一）：
 主机侧约定（首次部署自动创建）：
 
 - 部署目录 `/opt/roamcattery-blog`：`docker-compose.yml`、`.env`（权限 600，首次部署随机生成数据库密码、后台口令和 JWT 密钥，不写入仓库）、`data/uploads`（PDF 附件持久化目录）。
-- 容器名 `roamcattery-blog`，端口 `8091 -> 8080`；镜像标签 `roamcattery-blog:latest` 并保留 `roamcattery-blog:b<流水线构建号>`。
+- 容器名 `roamcattery-blog`，端口 `8091 -> 8080`；镜像标签 `roamcattery-blog:latest` 并保留按构建时间命名的历史镜像标签。
 - 复用主机已有的 `blog-mysql` 容器（通过其所在 Docker 网络访问），只创建独立数据库 `roamcattery_blog` 和账号 `roamcattery`，不会修改已有 `blog` 库和 `blog-app` 容器。
+- 公网入口：部署脚本会写入 `/etc/nginx/conf.d/roamcattery-blog.conf`，把 `http://new.roamcattery.com/` 反向代理到 `127.0.0.1:8091` 并校验返回 200；`new.roamcattery.com` 走泛域名解析到同一台主机。可通过主机 `.env` 的 `PUBLIC_HOST` 改为其他域名。原有 `blog.roamcattery.com` 指向旧应用的配置保持不变。
 - 应用通过 `SPRING_DATASOURCE_URL` 环境变量连接容器网络内的 MySQL；后台口令保存在 `/opt/roamcattery-blog/.env` 的 `BLOG_ADMIN_PASSWORD` 中。
 
 ## 目录结构
