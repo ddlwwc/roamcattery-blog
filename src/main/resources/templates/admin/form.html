@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${post.id == null ? '新建文章' : '编辑文章'})}"></head>
-<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
-<header th:replace="~{fragments :: header}"></header>
+<body class="admin-page" th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<div class="admin-shell">
+<th:block th:replace="~{fragments :: adminSidebar(${post.id == null ? 'new' : 'posts'})}"></th:block>
+<div class="admin-main">
 <main class="container">
     <h1 th:text="${post.id == null ? '新建文章' : '编辑文章'}">新建文章</h1>
     <p class="error" th:if="${error}" th:text="${error}">错误</p>
@@ -115,6 +117,8 @@
         input.addEventListener('change', uploadSelected);
     })();
 </script>
-<footer th:replace="~{fragments :: footer}"></footer>
+<footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
+</div>
+</div>
 </body>
 </html>

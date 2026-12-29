@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('站点主题')}"></head>
-<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
-<header th:replace="~{fragments :: header}"></header>
+<body class="admin-page" th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<div class="admin-shell">
+<th:block th:replace="~{fragments :: adminSidebar('themes')}"></th:block>
+<div class="admin-main">
 <main class="container wide">
     <div class="admin-bar">
         <h1>管理站点主题</h1>
-        <div class="admin-actions">
-            <a class="button ghost" th:href="@{/admin}">← 返回文章管理</a>
-        </div>
     </div>
 
     <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
@@ -53,6 +52,8 @@
         </th:block>
     </div>
 </main>
-<footer th:replace="~{fragments :: footer}"></footer>
+<footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
+</div>
+</div>
 </body>
 </html>

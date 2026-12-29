@@ -949,6 +949,58 @@ class P0HttpTest {
                 jdbc.queryForObject("SELECT published_at FROM post WHERE id = ?", LocalDateTime.class, overdue));
     }
 
+    @Test
+    void adminPagesUseLeftSidebarNavigationAndLoginStaysSimple() throws Exception {
+        Cookie admin = loginAdmin();
+        long postId = insertPost("后台导航测试文章", "## 标题\n\n正文", "摘要", "", false,
+                LocalDateTime.of(2030, 1, 10, 10, 0), null);
+        String[][] pages = {
+                {"/admin", "/admin"},
+                {"/admin/posts/new", "/admin/posts/new"},
+                {"/admin/posts/" + postId + "/edit", "/admin"},
+                {"/admin/upload", "/admin/upload"},
+                {"/admin/sync", "/admin/sync"},
+                {"/admin/sync/monitor", "/admin/sync"},
+                {"/admin/directories", "/admin/directories"},
+                {"/admin/tags", "/admin/tags"},
+                {"/admin/themes", "/admin/themes"}
+        };
+        for (String[] entry : pages) {
+            String html = page(entry[0], admin);
+            assertTrue(html.contains("class=\"admin-shell\""), "admin shell for " + entry[0]);
+            assertTrue(html.contains("class=\"admin-sidebar\""), "left sidebar for " + entry[0]);
+            assertTrue(html.contains("id=\"adminSidebar\""), "sidebar id for " + entry[0]);
+            assertTrue(html.contains("class=\"admin-mobilebar\""), "mobile bar for " + entry[0]);
+            assertTrue(html.contains("aria-controls=\"adminSidebar\""), "mobile toggle for " + entry[0]);
+            assertTrue(html.contains("/js/admin.js"), "admin js for " + entry[0]);
+            assertTrue(html.contains("class=\"admin-footer\""), "admin footer for " + entry[0]);
+            assertFalse(html.contains("class=\"site-header\""), "no public header for " + entry[0]);
+            assertFalse(html.contains("class=\"admin-actions\""), "no top action bar for " + entry[0]);
+            for (String href : List.of("/admin", "/admin/posts/new", "/admin/upload", "/admin/directories",
+                    "/admin/tags", "/admin/sync", "/admin/themes")) {
+                assertTrue(html.contains("href=\"" + href + "\""), entry[0] + " should link to " + href);
+            }
+            assertTrue(html.contains("action=\"/admin/logout\""), "logout in sidebar for " + entry[0]);
+            Matcher active = Pattern.compile("href=\"" + Pattern.quote(entry[1])
+                    + "\"[^>]*(?:is-active|aria-current=\"page\")").matcher(html);
+            assertTrue(active.find(), entry[0] + " should highlight " + entry[1]);
+            Matcher current = Pattern.compile("href=\"[^\"]+\"[^>]*aria-current=\"page\"").matcher(html);
+            int activeCount = 0;
+            while (current.find()) {
+                activeCount++;
+            }
+            assertEquals(1, activeCount, entry[0] + " should highlight exactly one navigation item");
+        }
+
+        String login = rawPage("/admin/login");
+        assertTrue(login.contains("admin-login-page"));
+        assertTrue(login.contains("class=\"admin-login-card\""));
+        assertTrue(login.contains("后台登录"));
+        assertTrue(login.contains("action=\"/admin/login\""));
+        assertFalse(login.contains("admin-sidebar"));
+        assertFalse(login.contains("class=\"site-header\""));
+    }
+
     private int count(String text, String needle) {
         int count = 0;
         int index = 0;

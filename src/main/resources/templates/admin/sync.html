@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Gitee 仓库同步')}"></head>
-<body th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
-<header th:replace="~{fragments :: header}"></header>
+<body class="admin-page" th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<div class="admin-shell">
+<th:block th:replace="~{fragments :: adminSidebar('sync')}"></th:block>
+<div class="admin-main">
 <main class="container">
     <div class="admin-bar">
         <h1>Gitee 仓库同步</h1>
-        <div class="admin-actions">
-            <a class="button ghost" th:href="@{/admin}">← 返回文章管理</a>
-        </div>
     </div>
 
     <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
@@ -105,6 +104,8 @@
         <button type="submit" class="link danger">取消 Gitee 登录/授权</button>
     </form>
 </main>
-<footer th:replace="~{fragments :: footer}"></footer>
+<footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
+</div>
+</div>
 </body>
 </html>
