@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('回收站')}"></head>
+<body class="admin-page" th:classappend="'theme-' + ${activeTheme != null ? activeTheme.id : 'classic'}">
+<div class="admin-shell">
+<th:block th:replace="~{fragments :: adminSidebar('trash')}"></th:block>
+<div class="admin-main">
+<main class="container wide">
+    <div class="admin-bar">
+        <h1>回收站</h1>
+        <form th:if="${!page.records.isEmpty()}" method="post" th:action="@{/admin/trash/empty}"
+              class="inline" onsubmit="return confirm('确定清空回收站？所有文章和 PDF 文件将被永久删除，无法恢复。')">
+            <button type="submit" class="button ghost danger">清空回收站</button>
+        </form>
+    </div>
+
+    <p class="notice" th:if="${msg}" th:text="${msg}">提示</p>
+    <div class="error" th:if="${errors != null and !errors.isEmpty()}">
+        <ul>
+            <li th:each="e : ${errors}" th:text="${e}">错误</li>
+        </ul>
+    </div>
+
+    <p class="hint">回收站中的文章不会出现在公开页面、搜索、订阅或 Gitee 同步中；过期定时文章恢复后会转为草稿。永久删除会同时移除 PDF 文件且不可恢复。</p>
+
+    <div class="empty" th:if="${page.records.isEmpty()}">
+        <span>回收站是空的，删除的文章会暂存在这里。</span>
+    </div>
+
+    <table class="admin-table" th:if="${!page.records.isEmpty()}">
+        <thead>
+        <tr>
+            <th>标题</th>
+            <th>原状态</th>
+            <th>目录</th>
+            <th>标签</th>
+            <th>删除时间</th>
+            <th>原发布日期</th>
+            <th>操作</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="post : ${page.records}">
+            <td>
+                <span th:text="${post.title}">标题</span>
+                <span class="badge pdf" th:if="${post.pdf}">PDF</span>
+            </td>
+            <td class="nowrap" th:text="${post.publishStatusLabel}">已发布</td>
+            <td th:text="${post.dirPath == null or post.dirPath.isEmpty() ? '未分类' : post.dirPath}">目录</td>
+            <td>
+                <span class="post-tags">
+                    <span th:each="tag : ${post.tags}" class="tag-chip" th:text="${tag.name}">标签</span>
+                </span>
+            </td>
+            <td class="nowrap" th:text="${post.deletedAtText}">2026-12-29 23:00</td>
+            <td class="nowrap" th:text="${post.publishDateText}">2026-12-28</td>
+            <td class="row-actions">
+                <form method="post" th:action="@{/admin/trash/{id}/restore(id=${post.id})}" class="inline">
+                    <button type="submit" class="link">恢复</button>
+                </form>
+                <form method="post" th:action="@{/admin/trash/{id}/delete(id=${post.id})}" class="inline"
+                      onsubmit="return confirm('确定永久删除《' + this.dataset.title + '》？此操作不可恢复。')"
+                      th:attr="data-title=${post.title}">
+                    <button type="submit" class="link danger">永久删除</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <nav class="pagination" th:if="${page.pages > 1}">
+        <a th:if="${page.current > 1}" th:href="@{/admin/trash(page=${page.current - 1})}">← 上一页</a>
+        <span th:text="'第 ' + ${page.current} + ' / ' + ${page.pages} + ' 页'">第 1 / 1 页</span>
+        <a th:if="${page.current < page.pages}" th:href="@{/admin/trash(page=${page.current + 1})}">下一页 →</a>
+    </nav>
+</main>
+<footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
+</div>
+</div>
+</body>
+</html>

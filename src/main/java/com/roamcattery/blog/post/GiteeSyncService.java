@@ -309,12 +309,15 @@ public class GiteeSyncService {
 
     private void processFile(SyncTask task, String repo, String branch, String filePath, String token) {
         try {
+            String sourcePath = repo + "/" + filePath;
+            Post existing = postService.findBySourcePathIncludingDeleted(sourcePath);
+            if (existing != null && existing.isDeleted()) {
+                return;
+            }
             String markdown = fetchFile(repo, branch, filePath, token);
             String title = ArticleText.titleFromMarkdown(markdown, ArticleText.baseName(fileName(filePath)));
             String summary = ArticleText.excerpt(markdown, 140);
-            String sourcePath = repo + "/" + filePath;
             String dirPath = directoryOf(filePath);
-            Post existing = postService.findBySourcePath(sourcePath);
             if (existing == null) {
                 directoryService.ensureDirectories(dirPath);
                 Post post = new Post();

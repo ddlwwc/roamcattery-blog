@@ -139,6 +139,8 @@
                    th:attr="aria-current=${active == 'new' ? 'page' : null}">新建文章</a>
                 <a th:href="@{/admin/upload}" th:classappend="${active == 'upload' ? ' is-active' : ''}"
                    th:attr="aria-current=${active == 'upload' ? 'page' : null}">上传文章</a>
+                <a th:href="@{/admin/trash}" th:classappend="${active == 'trash' ? ' is-active' : ''}"
+                   th:attr="aria-current=${active == 'trash' ? 'page' : null}">回收站</a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">组织</p>

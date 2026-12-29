@@ -977,7 +977,7 @@ class P0HttpTest {
             assertFalse(html.contains("class=\"site-header\""), "no public header for " + entry[0]);
             assertFalse(html.contains("class=\"admin-actions\""), "no top action bar for " + entry[0]);
             for (String href : List.of("/admin", "/admin/posts/new", "/admin/upload", "/admin/directories",
-                    "/admin/tags", "/admin/sync", "/admin/themes")) {
+                    "/admin/tags", "/admin/sync", "/admin/themes", "/admin/trash")) {
                 assertTrue(html.contains("href=\"" + href + "\""), entry[0] + " should link to " + href);
             }
             assertTrue(html.contains("action=\"/admin/logout\""), "logout in sidebar for " + entry[0]);

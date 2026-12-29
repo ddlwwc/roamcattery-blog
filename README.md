@@ -24,6 +24,7 @@
 - 标签：多标签维护、后台批量打标、公开 `/tags` 与 `/tags/{标签}` 页面
 - 目录管理：后台 `/admin/directories` 支持新建/重命名/删除空目录、拖拽与批量移动文章、修改文章目录
 - 后台 `/admin`：口令登录（JWT Cookie，重启服务后仍保持登录）、新建/编辑/删除文章、草稿；所有管理页使用左侧分组导航（移动端收为抽屉菜单），登录页保持独立居中布局
+- 回收站：文章删除改为软删除移入回收站（保留原状态与 PDF 文件），后台 `/admin/trash` 支持恢复、永久删除与清空；回收站文章不参与公开页面、搜索、订阅、sitemap 与 Gitee 同步
 - 后台 `/admin/upload`：批量上传文章文件（`.md` / `.markdown` / `.txt` / `.pdf`）
 - 后台 `/admin/sync`：Gitee OAuth 授权登录，配置仓库 / 分支 / 目录后拉取 Markdown 文章并增量同步，保留仓库目录结构
 - 首次启动自动建表（`schema.sql`）并在空库时写入两篇示例文章
@@ -216,4 +217,5 @@ src/main/resources/
 - `schema.sql` 每次启动执行（`CREATE TABLE IF NOT EXISTS`，幂等）；启动迁移会为升级库幂等补充 `post.scheduled_at` 列，并把现有 `post.dir_path` 回填到 `directory` 表。
 - 站点规范地址由 `BLOG_SITE_URL` 控制（本地默认 `http://localhost:8080`，生产应设为 `https://new.roamcattery.com`），RSS/Atom、sitemap、canonical、Open Graph、JSON-LD 与订阅正文中的相对链接均基于它生成。
 - 草稿不会出现在首页，也不能通过 `/posts/{id}` 或 `/files/{id}` 公开访问。
+- 文章删除会移入回收站并记录 `deleted_at`；启动迁移会为升级库幂等补充 `post.deleted_at` 列。回收站文章对公开页面与 Gitee 同步均隐藏，恢复后按原状态重新生效；原定时文章若在回收站期间已过期，恢复时转为草稿。
 - 测试使用独立 MySQL 测试库 `roamcattery_blog_test` 与本地 Gitee API stub，不会读写业务库 `roamcattery_blog`。

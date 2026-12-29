@@ -30,9 +30,13 @@ public class PostService {
     public record Adjacent(Post prev, Post next) {
     }
 
+    public record RestoreOutcome(boolean scheduledExpired) {
+    }
+
     public IPage<Post> pagePublished(long current, int size, String dir) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
-                .eq(Post::isDraft, false);
+                .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt);
         if (dir != null && !dir.isBlank()) {
             query.and(wrapper -> wrapper.eq(Post::getDirPath, dir)
                     .or()
@@ -45,6 +49,7 @@ public class PostService {
     public IPage<Post> pagePublishedByTag(long tagId, long current, int size) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
                 .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt)
                 .inSql(Post::getId, "SELECT post_id FROM post_tag WHERE tag_id = " + tagId);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
@@ -53,18 +58,21 @@ public class PostService {
     public long countPublishedByTag(long tagId) {
         return postMapper.selectCount(new LambdaQueryWrapper<Post>()
                 .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt)
                 .inSql(Post::getId, "SELECT post_id FROM post_tag WHERE tag_id = " + tagId));
     }
 
     public IPage<Post> pageAll(long current, int size) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
+        query.isNull(Post::getDeletedAt);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
     }
 
     public IPage<Post> searchPublished(String keyword, long current, int size) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
-                .eq(Post::isDraft, false);
+                .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt);
         applySearch(query, keyword);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
@@ -72,6 +80,7 @@ public class PostService {
 
     public IPage<Post> searchAll(String keyword, long current, int size) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
+        query.isNull(Post::getDeletedAt);
         applySearch(query, keyword);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
@@ -79,6 +88,7 @@ public class PostService {
 
     public IPage<Post> pageAdmin(long current, int size, String dir, boolean filterDir, String keyword) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
+        query.isNull(Post::getDeletedAt);
         if (filterDir) {
             String value = dir == null ? "" : dir;
             if (value.isBlank()) {
@@ -95,17 +105,31 @@ public class PostService {
     }
 
     public Post get(long id) {
-        return postMapper.selectById(id);
+        Post post = postMapper.selectById(id);
+        return post == null || post.isDeleted() ? null : post;
+    }
+
+    public Post getTrashed(long id) {
+        Post post = postMapper.selectById(id);
+        return post == null || !post.isDeleted() ? null : post;
     }
 
     public Post findBySourcePath(String sourcePath) {
-        return postMapper.selectOne(new LambdaQueryWrapper<Post>().eq(Post::getSourcePath, sourcePath));
+        return postMapper.selectOne(new LambdaQueryWrapper<Post>()
+                .eq(Post::getSourcePath, sourcePath)
+                .isNull(Post::getDeletedAt));
+    }
+
+    public Post findBySourcePathIncludingDeleted(String sourcePath) {
+        return postMapper.selectOne(new LambdaQueryWrapper<Post>()
+                .eq(Post::getSourcePath, sourcePath));
     }
 
     public Map<String, Integer> publishedDirCounts() {
         List<Post> rows = postMapper.selectList(new QueryWrapper<Post>()
                 .select("dir_path")
                 .eq("draft", false)
+                .isNull("deleted_at")
                 .ne("dir_path", ""));
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (Post row : rows) {
@@ -117,12 +141,15 @@ public class PostService {
     }
 
     public long countPublished() {
-        return postMapper.selectCount(new LambdaQueryWrapper<Post>().eq(Post::isDraft, false));
+        return postMapper.selectCount(new LambdaQueryWrapper<Post>()
+                .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt));
     }
 
     public List<Post> latestPublished(int limit) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
-                .eq(Post::isDraft, false);
+                .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt);
         orderLatestFirst(query);
         query.last("LIMIT " + Math.max(0, limit));
         return postMapper.selectList(query);
@@ -132,7 +159,8 @@ public class PostService {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
                 .select(Post::getId, Post::getTitle, Post::getSummary, Post::getKind,
                         Post::getDirPath, Post::getPublishedAt, Post::getUpdatedAt)
-                .eq(Post::isDraft, false);
+                .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt);
         orderLatestFirst(query);
         return postMapper.selectList(query);
     }
@@ -148,7 +176,8 @@ public class PostService {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
                 .select(Post::getId, Post::getTitle, Post::getSummary, Post::getKind,
                         Post::getDirPath, Post::getPublishedAt)
-                .eq(Post::isDraft, false);
+                .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt);
         if (older) {
             query.and(w -> w.lt(Post::getPublishedAt, current.getPublishedAt())
                     .or(inner -> inner.eq(Post::getPublishedAt, current.getPublishedAt())
@@ -174,6 +203,7 @@ public class PostService {
                 .select(Post::getId, Post::getTitle, Post::getSummary, Post::getKind,
                         Post::getDirPath, Post::getPublishedAt)
                 .eq(Post::isDraft, false)
+                .isNull(Post::getDeletedAt)
                 .ne(Post::getId, current.getId()));
         if (candidates.isEmpty()) {
             return List.of();
@@ -236,6 +266,37 @@ public class PostService {
 
     public void delete(long id) {
         postMapper.deleteById(id);
+    }
+
+    public boolean softDelete(long id, LocalDateTime now) {
+        return postMapper.softDelete(id, now) > 0;
+    }
+
+    public RestoreOutcome restore(long id, LocalDateTime now) {
+        Post post = getTrashed(id);
+        if (post == null) {
+            return null;
+        }
+        boolean scheduledExpired = post.isScheduled()
+                && post.getScheduledAt() != null
+                && !post.getScheduledAt().isAfter(now);
+        LocalDateTime restoredSchedule = scheduledExpired ? null : post.getScheduledAt();
+        int updated = postMapper.restore(id, post.isDraft(), restoredSchedule);
+        return updated > 0 ? new RestoreOutcome(scheduledExpired) : null;
+    }
+
+    public IPage<Post> pageTrash(long current, int size) {
+        LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
+                .isNotNull(Post::getDeletedAt)
+                .orderByDesc(Post::getDeletedAt)
+                .orderByDesc(Post::getId);
+        return postMapper.selectPage(new Page<>(current, size), query);
+    }
+
+    public List<Post> trashedPosts() {
+        return postMapper.selectList(new LambdaQueryWrapper<Post>()
+                .select(Post::getId, Post::getTitle, Post::getKind, Post::getFilePath)
+                .isNotNull(Post::getDeletedAt));
     }
 
     public long count() {

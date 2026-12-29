@@ -163,7 +163,7 @@ public class DirectoryService {
     }
 
     public long rootPostCount() {
-        return postMapper.countByDirPrefix("", "/");
+        return postMapper.countByDirPrefixExcludingDeleted("", "/");
     }
 
     public void backfillFromPosts() {

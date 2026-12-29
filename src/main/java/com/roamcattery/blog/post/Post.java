@@ -34,6 +34,8 @@ public class Post {
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private LocalDateTime scheduledAt;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private LocalDateTime deletedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     @TableField(exist = false)
@@ -141,6 +143,14 @@ public class Post {
         this.scheduledAt = scheduledAt;
     }
 
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -175,6 +185,14 @@ public class Post {
 
     public boolean isScheduled() {
         return draft && scheduledAt != null;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public String getDeletedAtText() {
+        return deletedAt == null ? "" : deletedAt.format(DATE_TIME_FORMAT);
     }
 
     public String getPublishStatusLabel() {

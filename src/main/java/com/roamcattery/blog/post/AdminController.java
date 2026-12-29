@@ -230,13 +230,62 @@ public class AdminController {
     }
 
     @PostMapping("/posts/{id}/delete")
-    public String delete(@PathVariable long id) {
+    public String delete(@PathVariable long id, RedirectAttributes redirect) {
         Post post = postService.get(id);
-        postService.delete(id);
-        if (post != null && post.isPdf()) {
+        if (post == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        postService.softDelete(id, LocalDateTime.now(clock));
+        redirect.addFlashAttribute("msg", "已移入回收站");
+        return "redirect:/admin";
+    }
+
+    @GetMapping("/trash")
+    public String trash(@RequestParam(defaultValue = "1") long page, Model model) {
+        IPage<Post> result = postService.pageTrash(Math.max(1, page), pageSize);
+        tagService.fillTags(result.getRecords());
+        model.addAttribute("page", result);
+        return "admin/trash";
+    }
+
+    @PostMapping("/trash/{id}/restore")
+    public String restore(@PathVariable long id, RedirectAttributes redirect) {
+        PostService.RestoreOutcome outcome = postService.restore(id, LocalDateTime.now(clock));
+        if (outcome == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        redirect.addFlashAttribute("msg", outcome.scheduledExpired()
+                ? "定时时间已过，已恢复为草稿"
+                : "文章已恢复");
+        return "redirect:/admin/trash";
+    }
+
+    @PostMapping("/trash/{id}/delete")
+    public String permanentDelete(@PathVariable long id, RedirectAttributes redirect) {
+        Post post = postService.getTrashed(id);
+        if (post == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        deletePermanently(post);
+        redirect.addFlashAttribute("msg", "已永久删除文章");
+        return "redirect:/admin/trash";
+    }
+
+    @PostMapping("/trash/empty")
+    public String emptyTrash(RedirectAttributes redirect) {
+        List<Post> trashed = postService.trashedPosts();
+        for (Post post : trashed) {
+            deletePermanently(post);
+        }
+        redirect.addFlashAttribute("msg", "已清空回收站，永久删除 " + trashed.size() + " 篇文章");
+        return "redirect:/admin/trash";
+    }
+
+    private void deletePermanently(Post post) {
+        postService.delete(post.getId());
+        if (post.isPdf()) {
             fileStorageService.delete(post.getFilePath());
         }
-        return "redirect:/admin";
     }
 
     @GetMapping("/upload")
