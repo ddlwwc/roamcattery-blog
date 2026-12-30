@@ -188,7 +188,7 @@ stages:
 
       cd "$DEPLOY_DIR"
       docker compose config -q
-      docker compose up -d --remove-orphans
+      docker compose up -d --force-recreate --remove-orphans
 
       APP_PORT="${APP_PORT:-8091}"
       ready=0
@@ -210,7 +210,10 @@ stages:
         fail "roamcattery-blog did not become ready"
       fi
 
-      log "deployment succeeded: http://127.0.0.1:${APP_PORT}/ -> HTTP 200"
+      RUNNING_IMAGE="$(docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null || true)"
+      LATEST_IMAGE="$(docker image inspect -f '{{.Id}}' roamcattery-blog:latest)"
+      [ "$RUNNING_IMAGE" = "$LATEST_IMAGE" ] || fail "container is not running the newly loaded image"
+      log "deployment succeeded: http://127.0.0.1:${APP_PORT}/ -> HTTP 200 (image ${LATEST_IMAGE:7:12})"
 
       if command -v nginx >/dev/null 2>&1 && [ -d /etc/nginx/conf.d ]; then
         NGINX_CONF=/etc/nginx/conf.d/roamcattery-blog.conf
