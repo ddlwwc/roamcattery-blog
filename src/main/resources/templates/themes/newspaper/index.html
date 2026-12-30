@@ -3,32 +3,33 @@
 <head th:replace="~{fragments :: head('首页')}"></head>
 <body class="public-page theme-newspaper" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'newspaper'}">
 <header class="np-header">
-    <div class="np-strip">
-        <span>VOL. XII · NO. 48</span>
-        <span>独立 · 非商业 · 个人写作</span>
-        <span>记录技术与生活</span>
-    </div>
-    <div class="np-masthead">
-        <span class="np-orn" aria-hidden="true">❦</span>
-        <a th:href="@{/}">The Roamcattery</a>
-        <span class="np-orn" aria-hidden="true">❦</span>
-    </div>
-    <div class="np-navrow">
-        <nav aria-label="主导航">
-            <a th:href="@{/}">首页</a>
-            <a th:href="@{/tags}">标签</a>
-            <a th:href="@{/admin}">管理</a>
-        </nav>
-        <form class="np-search" role="search" method="get" th:action="@{/search}">
-            <input type="search" name="q" placeholder="检索往期文章…" aria-label="搜索文章">
-            <button type="submit">检索</button>
-        </form>
+    <div class="np-ribbon" aria-hidden="true"></div>
+    <div class="np-header-inner">
+        <div class="np-strip">
+            <span class="np-strip-vol"><span class="np-strip-pip" aria-hidden="true"></span>VOL. XII · NO. 48</span>
+            <span>独立 · 非商业 · 个人写作</span>
+        </div>
+        <div class="np-masthead">
+            <a th:href="@{/}">The Roamcattery<span class="np-brand-dot" aria-hidden="true">.</span></a>
+        </div>
+        <div class="np-navrow">
+            <nav aria-label="主导航">
+                <a th:href="@{/}">首页</a>
+                <a th:href="@{/tags}">标签</a>
+                <a th:href="@{/archive}">归档</a>
+                <a th:href="@{/admin}">管理</a>
+            </nav>
+            <form class="np-search" role="search" method="get" th:action="@{/search}">
+                <input type="search" name="q" placeholder="检索往期文章…" aria-label="搜索文章">
+                <button type="submit">检索</button>
+            </form>
+        </div>
     </div>
 </header>
 <main class="np-wrap" data-layout="newspaper">
     <div class="np-sections" aria-label="版块筛选">
-        <span class="np-sections-label">版块：</span>
-        <a th:href="@{/(dir='')}" th:classappend="${currentDir == null or currentDir.isEmpty()} ? 'active'">全部 A1 <span class="np-count" th:text="${totalPublished}">0</span></a>
+        <span class="np-sections-label">版块</span>
+        <a th:href="@{/(dir='')}" th:classappend="${currentDir == null or currentDir.isEmpty()} ? 'active'">全部 <span class="np-count" th:text="${totalPublished}">0</span></a>
         <th:block th:each="node : ${dirTree}">
             <a th:href="@{/(dir=${node.path})}" th:classappend="${currentDir == node.path} ? 'active'" th:style="'--depth:' + ${node.depth}">
                 <span th:text="${node.name}">目录</span>
@@ -40,14 +41,17 @@
 
     <div class="np-grid masonry t-newspaper-masonry" th:classappend="${page.records.isEmpty()} ? 'np-grid-empty'">
         <article class="result-card np-lead-hero" th:each="post, postStat : ${page.records}" th:if="${postStat.first}">
-            <span class="np-stamp">头版</span>
-            <p class="np-kicker">
-                <span>COVER REPORT</span><th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span aria-hidden="true"> · </span><span th:text="${post.dirPath}">后端</span></th:block>
-            </p>
+            <div class="np-hero-top">
+                <p class="np-kicker">
+                    <span class="np-kicker-label">封面故事</span>
+                    <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span aria-hidden="true">·</span><span th:text="${post.dirPath}">设计/视觉</span></th:block>
+                </p>
+                <span class="np-stamp">头版</span>
+            </div>
             <h1><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h1>
             <p class="np-hero-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
             <div class="np-byline">
-                <span>By 流浪猫</span>
+                <span>文 / 流浪猫</span>
                 <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
                 <span th:text="${post.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
                 <span class="np-pdf" th:if="${post.pdf}">PDF</span>
@@ -58,7 +62,7 @@
         </article>
         <article class="result-card np-card" th:each="post, postStat : ${page.records}" th:if="${!postStat.first}">
             <p class="np-kicker">
-                <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">后端</span><span aria-hidden="true"> · </span></th:block>
+                <span class="np-kicker-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">后端</span>
                 <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
             </p>
             <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
@@ -74,8 +78,9 @@
     </div>
 
     <div class="np-empty" th:if="${page.records.isEmpty()}">
-        <p class="np-empty-mark" aria-hidden="true">❦</p>
+        <div class="np-empty-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <p class="np-empty-text" th:text="${currentDir.isEmpty()} ? '还没有文章。' : '该目录下还没有文章。'">还没有文章。</p>
+        <p class="np-empty-sub">换个版块看看，或从归档里翻阅往期文章。</p>
     </div>
 
     <nav class="np-pagination" th:if="${page.pages > 1}" aria-label="分页导航">
@@ -87,8 +92,22 @@
     </nav>
 </main>
 <footer class="np-footer">
-    <span>THE ROAMCATTERY · 记录技术与生活</span>
-    <span>© 2026 · 印刷于浏览器</span>
+    <div class="np-footer-inner">
+        <div class="np-footer-brand">
+            <a th:href="@{/}">The Roamcattery<span class="np-brand-dot" aria-hidden="true">.</span></a>
+            <p>独立 · 非商业 · 个人写作 · 记录技术与生活</p>
+        </div>
+        <nav class="np-footer-nav" aria-label="页脚导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/archive}">归档</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+    </div>
+    <div class="np-footer-meta">
+        <span>© 2026 · 印刷于浏览器</span>
+        <span class="np-palette" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
 </footer>
 </body>
 </html>

@@ -58,7 +58,7 @@
     <section class="sr-card sr-toc-card" th:if="${toc != null and !toc.isEmpty()}">
       <th:block th:replace="~{fragments :: toc(${toc}, 'side')}"></th:block>
     </section>
-    <section class="sr-card">
+    <section class="sr-card sr-quick-card">
       <h3 class="sr-card-title">导航</h3>
       <ul class="sr-dirs">
         <li><a th:href="@{/}"><span>全部笔记</span></a></li>

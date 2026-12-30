@@ -1555,6 +1555,18 @@ input[type="file"] {
         max-width: 100%;
         min-width: 0;
     }
+
+    .admin-login-page .admin-brand,
+    .admin-login-page .admin-login-foot a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .admin-login-page input,
+    .admin-login-page .button {
+        min-height: 44px;
+    }
 }
 
 /* P0: shared reading aids, discovery, archive */

@@ -21,9 +21,10 @@
 </header>
 <main class="sr-layout" data-layout="sidebar-right">
   <section class="sr-main">
-    <div class="sr-intro sr-list-intro">
+    <div class="sr-intro sr-list-intro" th:classappend="${activeTagName != null ? 'sr-intro--tag' : 'sr-intro--search'}">
       <div>
-        <p class="sr-hello" th:text="${activeTagName != null ? 'TAG · 标签归档' : 'SEARCH · 检索笔记'}">SEARCH · 检索笔记</p>
+        <span class="sr-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <p class="sr-hello" th:classappend="${activeTagName != null ? 'sr-hello--rose' : 'sr-hello--teal'}" th:text="${activeTagName != null ? 'TAG · 标签归档' : 'SEARCH · 检索笔记'}">SEARCH · 检索笔记</p>
         <h1 th:if="${activeTagName != null}" th:text="${'标签：' + activeTagName}">标签：标签名</h1>
         <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="${'搜索：' + searchQuery}">搜索：关键词</h1>
         <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
@@ -96,7 +97,7 @@
       <h2>流浪猫 / ddlwwc</h2>
       <p>后端工程师，喜欢把复杂问题讲简单。记录 Java、数据库、系统设计与日常阅读。</p>
     </section>
-    <section class="sr-card">
+    <section class="sr-card sr-quick-card">
       <h3 class="sr-card-title">快捷入口</h3>
       <ul class="sr-dirs">
         <li><a th:href="@{/}"><span>全部笔记</span></a></li>

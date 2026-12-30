@@ -18,7 +18,7 @@
             <div class="tm-side-head">EXPLORER</div>
             <div class="tm-repo">▾ ROAMCATTERY</div>
             <ul class="tm-tree">
-                <li><a th:href="@{/}"><span class="tm-folder">index.md</span></a></li>
+                <li><a th:href="@{/}"><span class="tm-folder"><span class="tm-folder-ico" aria-hidden="true">⌂</span> index.md</span></a></li>
                 <li class="active"><span th:text="${activeTagName != null ? 'tag.md' : 'search.md'}">search.md</span></li>
             </ul>
             <div class="tm-side-foot"><span class="tm-green" aria-hidden="true">●</span> <span th:text="${activeTagName != null ? 'tag' : 'grep'}">grep</span></div>
@@ -31,11 +31,6 @@
                     <a th:href="@{/tags}">标签</a>
                     <a th:href="@{/admin}">管理</a>
                 </nav>
-                <form class="tm-cmdsearch" method="get" th:action="@{/search}" role="search">
-                    <span class="tm-cmd-prompt" aria-hidden="true">$</span>
-                    <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="grep -r '关键词' ." aria-label="搜索文章">
-                    <button type="submit" class="tm-cmd-submit">搜索 <span aria-hidden="true">↵</span></button>
-                </form>
             </div>
 
             <section class="tm-list-hero">

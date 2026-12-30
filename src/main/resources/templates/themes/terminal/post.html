@@ -18,8 +18,8 @@
             <div class="tm-side-head">EXPLORER</div>
             <div class="tm-repo">▾ ROAMCATTERY</div>
             <ul class="tm-tree">
-                <li><a th:href="@{/}"><span class="tm-folder">index.md</span></a></li>
-                <li><span class="tm-folder">▾ <span th:text="${post.dirPath != null and !post.dirPath.isEmpty() ? post.dirPath : 'root'}">root</span></span></li>
+                <li><a th:href="@{/}"><span class="tm-folder"><span class="tm-folder-ico" aria-hidden="true">⌂</span> index.md</span></a></li>
+                <li><span class="tm-folder"><span class="tm-caret" aria-hidden="true">▾</span> <span th:text="${post.dirPath != null and !post.dirPath.isEmpty() ? post.dirPath : 'root'}">root</span></span></li>
                 <li class="active"><span th:text="${'post-' + post.id + '.md'}">post.md</span></li>
             </ul>
             <div class="tm-side-foot"><span class="tm-green" aria-hidden="true">●</span> modified</div>
@@ -40,7 +40,7 @@
             </div>
             <div class="tm-editor">
                 <div class="tm-gutter" aria-hidden="true">
-                    <span th:each="n : ${#numbers.sequence(1, 24)}" th:text="${n}">1</span>
+                    <span th:each="n : ${#numbers.sequence(1, 56)}" th:text="${n}">1</span>
                 </div>
                 <article class="tm-editor-content">
                     <div class="tm-edit-meta">

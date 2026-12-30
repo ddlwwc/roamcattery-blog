@@ -4,8 +4,7 @@
 <body class="public-page theme-magazine" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'magazine'}">
 <header class="mg-header compact">
   <div class="mg-issuebar">
-    <span>ISSUE · 2026</span>
-    <span>THE ROAMCATTERY QUARTERLY</span>
+    <span>VOL. 01 · 2026</span>
     <span>独立写作 · 慢阅读</span>
   </div>
   <div class="mg-navrow">
@@ -22,7 +21,7 @@
   </div>
 </header>
 <main class="mg-wrap mg-list-wrap" data-layout="magazine">
-  <section class="mg-list-head">
+  <section class="mg-list-head" th:classappend="${activeTagName != null} ? 'is-tag' : 'is-search'">
     <p class="mg-kicker" th:text="${activeTagName != null ? 'TAG · 标签' : 'SEARCH · 搜索'}">SEARCH · 搜索</p>
     <h1 th:if="${activeTagName != null}" th:text="'标签：' + ${activeTagName}">标签：标签名</h1>
     <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="'搜索：' + ${searchQuery}">搜索：关键词</h1>
@@ -41,6 +40,11 @@
     <p class="mg-empty-title">没有找到相关文章</p>
     <p class="mg-empty-hint">换一个关键词试试，或回到全部文章。</p>
     <a class="mg-empty-link" th:href="@{/}">返回全部文章</a>
+  </div>
+
+  <div class="mg-sec-head" th:if="${!page.records.isEmpty()}">
+    <h2 th:text="${activeTagName != null ? '标签文章' : (searchQuery != null and !searchQuery.isEmpty() ? '搜索结果' : '全部文章')}">搜索结果</h2>
+    <span th:text="'本页 ' + ${page.records.size()} + ' 篇 · 第 ' + ${#numbers.formatInteger(page.current, 2)} + ' 页'">本页 12 篇 · 第 01 页</span>
   </div>
 
   <section class="mg-grid masonry t-magazine-masonry" data-layout="magazine" th:if="${!page.records.isEmpty()}" aria-label="文章列表">

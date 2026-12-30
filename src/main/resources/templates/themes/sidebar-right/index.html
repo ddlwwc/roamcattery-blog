@@ -23,6 +23,7 @@
   <section class="sr-main">
     <div class="sr-intro">
       <div>
+        <span class="sr-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <p class="sr-hello">HELLO, STRANGER</p>
         <h1>随想与记录</h1>
         <p class="sr-sub">把读过的书、写过的代码和想明白的事，慢慢收进这里。</p>
@@ -90,7 +91,7 @@
         <div><b th:text="${page.records.size()}">0</b><span>本页</span></div>
       </div>
     </section>
-    <section class="sr-card">
+    <section class="sr-card sr-dirs-card">
       <h3 class="sr-card-title">目录索引</h3>
       <ul class="sr-dirs" th:if="${!dirTree.isEmpty()}">
         <li>
@@ -108,9 +109,10 @@
       </ul>
       <p class="sr-aside-empty" th:if="${dirTree.isEmpty()}">暂无目录</p>
     </section>
-    <section class="sr-card">
+    <section class="sr-card sr-tags-card">
       <h3 class="sr-card-title">标签索引</h3>
       <p class="sr-aside-text">按标签浏览全部笔记，找到同一主题下的记录。</p>
+      <div class="sr-tag-deco" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <a class="sr-aside-link" th:href="@{/tags}">浏览全部标签 →</a>
     </section>
     <section class="sr-card sr-note"><p>“慢一点写，反而更快抵达。”</p></section>

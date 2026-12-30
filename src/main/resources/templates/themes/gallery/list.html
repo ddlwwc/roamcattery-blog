@@ -14,7 +14,7 @@
     </nav>
     <form class="g-search" method="get" th:action="@{/search}" role="search">
       <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="搜索作品或笔记…" aria-label="搜索文章">
-      <button type="submit" aria-label="搜索文章" title="搜索">⌕</button>
+      <button type="submit" aria-label="搜索文章" title="搜索"><span class="g-search-icon" aria-hidden="true"></span></button>
     </form>
   </div>
 </header>
@@ -26,7 +26,7 @@
     <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
     <form class="g-search g-list-search" method="get" th:action="@{/search}" role="search">
       <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="输入标题、摘要、正文或标签关键词…" aria-label="搜索文章">
-      <button type="submit" aria-label="搜索文章" title="搜索">⌕</button>
+      <button type="submit" aria-label="搜索文章" title="搜索"><span class="g-search-icon" aria-hidden="true"></span></button>
     </form>
   </section>
 
@@ -43,9 +43,9 @@
   </div>
 
   <section class="g-masonry masonry t-gallery-masonry" data-layout="gallery" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
-    <article class="result-card discovery-card g-card" th:each="post, iter : ${page.records}"
+    <article class="result-card discovery-card g-card" th:each="post, iter : ${page.records}" th:classappend="|g-pal-${iter.index % 12}|"
              th:with="dirPath=${post.dirPath != null ? post.dirPath : ''}">
-      <div class="g-cover" th:classappend="|g${iter.index % 5}|">
+      <div class="g-cover" th:classappend="|g${iter.index % 12}|">
         <span class="g-num" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
         <span class="g-cat" th:text="${dirPath.isEmpty() ? '随笔' : dirPath.substring(dirPath.lastIndexOf('/') + 1)}">随笔</span>
       </div>

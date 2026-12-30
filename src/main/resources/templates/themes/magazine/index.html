@@ -4,14 +4,13 @@
 <body class="public-page theme-magazine" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'magazine'}">
 <header class="mg-header">
   <div class="mg-issuebar">
-    <span>ISSUE · 2026</span>
-    <span>THE ROAMCATTERY QUARTERLY</span>
+    <span>VOL. 01 · 2026</span>
     <span>独立写作 · 慢阅读</span>
   </div>
   <div class="mg-masthead"><a th:href="@{/}">Roamcattery</a></div>
   <div class="mg-navrow">
     <nav aria-label="主导航">
-      <a th:href="@{/}">首页</a>
+      <a th:href="@{/}" aria-current="page">首页</a>
       <a th:href="@{/tags}">标签</a>
       <a th:href="@{/admin}">管理</a>
     </nav>
@@ -37,10 +36,12 @@
         <a class="mg-tag" th:each="tag : ${lead.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
       </div>
     </article>
-    <aside class="mg-cover-side">
-      <div class="mg-bigr" aria-hidden="true">R</div>
-      <p>本期收录 <strong th:text="${totalPublished}">0</strong> 篇<br>关于 Java、数据库与写作的笔记。</p>
-      <p class="mg-cover-note">THE ROAMCATTERY QUARTERLY · 独立写作 · 慢阅读</p>
+    <aside class="mg-cover-side" aria-label="本期概览">
+      <p class="mg-issue-label">IN THIS ISSUE · 本期</p>
+      <p class="mg-issue-total"><strong th:text="${totalPublished}">0</strong><span>篇收录</span></p>
+      <p class="mg-issue-dirs"><span th:text="${totalDirectories}">0</span> 个栏目 · 独立写作 · 慢阅读</p>
+      <div class="mg-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="mg-cover-note">关于 Java、数据库与写作的笔记。</p>
     </aside>
   </section>
 
@@ -63,8 +64,8 @@
   </div>
 
   <div class="mg-sec-head" th:if="${!page.records.isEmpty()}">
-    <h2>Latest Stories</h2>
-    <span th:text="'本期精选 · ' + ${page.records.size()} + ' 篇'">本期精选</span>
+    <h2>本期精选</h2>
+    <span th:text="'本页 ' + ${page.records.size()} + ' 篇 · 第 ' + ${#numbers.formatInteger(page.current, 2)} + ' 页'">本页 12 篇</span>
   </div>
   <section class="mg-grid masonry t-magazine-masonry" data-layout="magazine" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
     <article class="result-card mg-card" th:each="post, iter : ${page.records}" th:if="${iter.index > 0}"

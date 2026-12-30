@@ -3,36 +3,37 @@
 <head th:replace="~{fragments :: head(${post.title})}"></head>
 <body class="public-page theme-newspaper" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'newspaper'}">
 <header class="np-header compact">
-    <div class="np-strip">
-        <span>VOL. XII · NO. 48</span>
-        <span>深度报道</span>
-        <span>记录技术与生活</span>
-    </div>
-    <div class="np-navrow">
-        <a class="np-mini-brand" th:href="@{/}">The Roamcattery</a>
-        <nav aria-label="主导航">
-            <a th:href="@{/}">首页</a>
-            <a th:href="@{/tags}">标签</a>
-            <a th:href="@{/admin}">管理</a>
-        </nav>
-        <form class="np-search" role="search" method="get" th:action="@{/search}">
-            <input type="search" name="q" placeholder="检索往期文章…" aria-label="搜索文章">
-            <button type="submit">检索</button>
-        </form>
+    <div class="np-ribbon" aria-hidden="true"></div>
+    <div class="np-header-inner">
+        <div class="np-navrow">
+            <a class="np-mini-brand" th:href="@{/}">The Roamcattery<span class="np-brand-dot" aria-hidden="true">.</span></a>
+            <nav aria-label="主导航">
+                <a th:href="@{/}">首页</a>
+                <a th:href="@{/tags}">标签</a>
+                <a th:href="@{/archive}">归档</a>
+                <a th:href="@{/admin}">管理</a>
+            </nav>
+            <form class="np-search" role="search" method="get" th:action="@{/search}">
+                <input type="search" name="q" placeholder="检索往期文章…" aria-label="搜索文章">
+                <button type="submit">检索</button>
+            </form>
+        </div>
     </div>
 </header>
 <main class="np-article-wrap" data-layout="newspaper">
     <article class="np-article">
         <header class="np-article-head">
-            <p class="np-kicker center">
-                <span>深度报道</span><th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span aria-hidden="true"> · </span><span th:text="${post.dirPath}">后端</span></th:block>
+            <p class="np-kicker">
+                <span class="np-kicker-label">深度报道</span>
+                <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span aria-hidden="true">·</span><span th:text="${post.dirPath}">后端</span></th:block>
             </p>
             <h1 th:text="${post.title}">文章标题</h1>
             <p class="np-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
             <div class="np-byline center">
-                <span>By 流浪猫</span>
+                <span>文 / 流浪猫</span>
                 <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
                 <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
+                <span class="np-pdf" th:if="${post.pdf}">PDF</span>
             </div>
             <div class="post-tags np-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">
                 <a th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
@@ -51,8 +52,22 @@
 </article>
 </main>
 <footer class="np-footer">
-    <span>THE ROAMCATTERY · 记录技术与生活</span>
-    <span>© 2026 · 印刷于浏览器</span>
+    <div class="np-footer-inner">
+        <div class="np-footer-brand">
+            <a th:href="@{/}">The Roamcattery<span class="np-brand-dot" aria-hidden="true">.</span></a>
+            <p>独立 · 非商业 · 个人写作 · 记录技术与生活</p>
+        </div>
+        <nav class="np-footer-nav" aria-label="页脚导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/archive}">归档</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+    </div>
+    <div class="np-footer-meta">
+        <span>© 2026 · 印刷于浏览器</span>
+        <span class="np-palette" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
 </footer>
 </body>
 </html>

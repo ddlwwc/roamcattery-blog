@@ -6,7 +6,7 @@
     <div class="tl-header-inner">
         <a class="tl-brand" th:href="@{/}"><span class="tl-logo" aria-hidden="true"></span>Roamcattery</a>
         <nav class="tl-nav" aria-label="主导航">
-            <a th:href="@{/}">首页</a>
+            <a th:href="@{/}" aria-current="page">首页</a>
             <a th:href="@{/tags}">标签</a>
             <a th:href="@{/admin}">管理</a>
         </nav>
@@ -18,13 +18,15 @@
 </header>
 <main class="tl-wrap" data-layout="timeline">
     <section class="tl-hero">
-        <p class="tl-eyebrow">CHRONICLE · ROAMCATTERY</p>
-        <h1>随想与记录</h1>
-        <p>按时间顺序整理的技术笔记与生活片段，持续更新中。</p>
+        <div class="tl-hero-copy">
+            <p class="tl-eyebrow"><i aria-hidden="true"></i>CHRONICLE · ROAMCATTERY</p>
+            <h1>随想与记录</h1>
+            <p class="tl-hero-lede">按时间顺序整理的技术笔记与生活片段，持续更新中。</p>
+        </div>
         <div class="tl-stats">
-            <span><b th:text="${totalPublished}">0</b> 篇文章</span>
-            <span><b th:text="${totalDirectories != null ? totalDirectories : (dirTree != null ? dirTree.size() : 0)}">0</b> 个目录</span>
-            <span th:if="${currentDir != null and !currentDir.isEmpty()}">当前目录：<b th:text="${currentDir}">目录</b></span>
+            <span class="tl-stat"><b th:text="${totalPublished}">0</b><em>篇文章</em></span>
+            <span class="tl-stat"><b th:text="${totalDirectories != null ? totalDirectories : (dirTree != null ? dirTree.size() : 0)}">0</b><em>个目录</em></span>
+            <span class="tl-stat tl-stat-dir" th:if="${currentDir != null and !currentDir.isEmpty()}"><em>当前目录</em><b th:text="${currentDir}">目录</b></span>
         </div>
     </section>
 

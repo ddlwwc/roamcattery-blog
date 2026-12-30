@@ -22,12 +22,12 @@
 
 <main class="mn-wrap" data-layout="midnight">
     <section class="mn-hero mn-hero-compact">
-        <span class="mn-badge" th:text="${activeTagName != null ? '✦ TAG ARCHIVE' : '✦ SEARCH'}">✦ SEARCH</span>
-        <h1 th:if="${activeTagName != null}" th:text="'标签：' + ${activeTagName}">标签：Java</h1>
-        <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="'搜索：' + ${searchQuery}">搜索：Java</h1>
+        <p class="mn-eyebrow"><span class="mn-eyebrow-dot" aria-hidden="true"></span><span th:text="${activeTagName != null ? 'TAG ARCHIVE' : 'SEARCH'}">SEARCH</span></p>
+        <h1 th:if="${activeTagName != null}">标签：<span class="mn-grad" th:text="${activeTagName}">Java</span></h1>
+        <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}">搜索：<span class="mn-grad" th:text="${searchQuery}">Java</span></h1>
         <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>
-        <p th:if="${activeTagName != null}">该标签下的全部已发布文章。</p>
-        <p th:if="${activeTagName == null}">输入关键词，搜索标题、摘要、正文或标签。</p>
+        <p class="mn-hero-sub" th:if="${activeTagName != null}">该标签下的全部已发布文章。</p>
+        <p class="mn-hero-sub" th:if="${activeTagName == null}">搜索标题、摘要、正文或标签。</p>
         <form class="mn-search-page" method="get" th:action="@{/search}" role="search">
             <input type="search" name="q" placeholder="搜索标题、摘要、正文或标签" aria-label="搜索文章" th:value="${searchQuery != null ? searchQuery : ''}">
             <button type="submit">搜索</button>
@@ -45,7 +45,7 @@
 
     <section class="mn-bento" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
         <article class="result-card mn-card" th:each="post, iter : ${page.records}"
-                 th:classappend="${(iter.index % 6 == 0 or iter.index % 6 == 3) ? ' mn-wide' : ((iter.index % 6 == 1 or iter.index % 6 == 5) ? ' mn-tall' : '')}">
+                 th:classappend="${iter.index % 5 == 0} ? ' mn-wide'">
             <div class="mn-card-top">
                 <span class="mn-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
                 <span class="mn-pdf" th:if="${post.pdf}">PDF</span>

@@ -3,32 +3,35 @@
 <head th:replace="~{fragments :: head('文章列表')}"></head>
 <body class="public-page theme-newspaper" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'newspaper'}">
 <header class="np-header">
-    <div class="np-strip">
-        <span>VOL. XII · NO. 48</span>
-        <span>独立 · 非商业 · 个人写作</span>
-        <span>记录技术与生活</span>
-    </div>
-    <div class="np-masthead">
-        <span class="np-orn" aria-hidden="true">❦</span>
-        <a th:href="@{/}">The Roamcattery</a>
-        <span class="np-orn" aria-hidden="true">❦</span>
-    </div>
-    <div class="np-navrow">
-        <nav aria-label="主导航">
-            <a th:href="@{/}">首页</a>
-            <a th:href="@{/tags}">标签</a>
-            <a th:href="@{/admin}">管理</a>
-        </nav>
-        <form class="np-search" role="search" method="get" th:action="@{/search}">
-            <input type="search" name="q" th:value="${searchQuery != null ? searchQuery : ''}" placeholder="检索往期文章…" aria-label="搜索文章">
-            <button type="submit">检索</button>
-        </form>
+    <div class="np-ribbon" aria-hidden="true"></div>
+    <div class="np-header-inner">
+        <div class="np-strip">
+            <span class="np-strip-vol"><span class="np-strip-pip" aria-hidden="true"></span>VOL. XII · NO. 48</span>
+            <span>独立 · 非商业 · 个人写作</span>
+        </div>
+        <div class="np-masthead">
+            <a th:href="@{/}">The Roamcattery<span class="np-brand-dot" aria-hidden="true">.</span></a>
+        </div>
+        <div class="np-navrow">
+            <nav aria-label="主导航">
+                <a th:href="@{/}">首页</a>
+                <a th:href="@{/tags}">标签</a>
+                <a th:href="@{/archive}">归档</a>
+                <a th:href="@{/admin}">管理</a>
+            </nav>
+            <form class="np-search" role="search" method="get" th:action="@{/search}">
+                <input type="search" th:value="${searchQuery != null ? searchQuery : ''}" name="q" placeholder="检索往期文章…" aria-label="搜索文章">
+                <button type="submit">检索</button>
+            </form>
+        </div>
     </div>
 </header>
 <main class="np-list-wrap" data-layout="newspaper">
     <section class="np-list-head">
-        <span class="np-stamp" th:text="${activeTagName != null} ? '标签' : '检索'">检索</span>
-        <p class="np-kicker center" th:text="${activeTagName != null} ? 'TAG ARCHIVE' : 'SEARCH DESK'">SEARCH DESK</p>
+        <div class="np-list-eyebrow">
+            <span class="np-stamp" th:text="${activeTagName != null} ? '标签' : '检索'">检索</span>
+            <p class="np-kicker" th:text="${activeTagName != null} ? 'TAG ARCHIVE' : 'SEARCH DESK'">SEARCH DESK</p>
+        </div>
         <h1 class="np-list-title">
             <th:block th:if="${activeTagName != null}" th:text="'标签：' + ${activeTagName}">标签：标签名</th:block>
             <th:block th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="'搜索：' + ${searchQuery}">搜索：关键词</th:block>
@@ -41,18 +44,20 @@
     </section>
 
     <div class="np-empty" th:if="${searchQuery != null and searchQuery.isEmpty()}">
-        <p class="np-empty-mark" aria-hidden="true">❦</p>
+        <div class="np-empty-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <p class="np-empty-text">请输入关键词开始搜索。</p>
+        <p class="np-empty-sub">输入标题、摘要或标签中的关键词，检索往期全部文章。</p>
     </div>
     <div class="np-empty" th:if="${(searchQuery == null or !searchQuery.isEmpty()) and page.records.isEmpty()}">
-        <p class="np-empty-mark" aria-hidden="true">❦</p>
+        <div class="np-empty-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <p class="np-empty-text">没有找到相关文章。</p>
+        <p class="np-empty-sub">试试更短的关键词，或到标签与归档里继续翻阅。</p>
     </div>
 
     <div class="np-grid np-list-grid masonry t-newspaper-masonry" th:classappend="${page.records.isEmpty()} ? 'np-grid-empty'">
         <article class="result-card np-card discovery-card" th:each="post, postStat : ${page.records}" th:classappend="${postStat.first} ? 'np-lead'">
             <p class="np-kicker">
-                <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">后端</span><span aria-hidden="true"> · </span></th:block>
+                <span class="np-kicker-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">后端</span>
                 <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
             </p>
             <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
@@ -85,8 +90,22 @@
     </nav>
 </main>
 <footer class="np-footer">
-    <span>THE ROAMCATTERY · 记录技术与生活</span>
-    <span>© 2026 · 印刷于浏览器</span>
+    <div class="np-footer-inner">
+        <div class="np-footer-brand">
+            <a th:href="@{/}">The Roamcattery<span class="np-brand-dot" aria-hidden="true">.</span></a>
+            <p>独立 · 非商业 · 个人写作 · 记录技术与生活</p>
+        </div>
+        <nav class="np-footer-nav" aria-label="页脚导航">
+            <a th:href="@{/}">首页</a>
+            <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/archive}">归档</a>
+            <a th:href="@{/admin}">管理</a>
+        </nav>
+    </div>
+    <div class="np-footer-meta">
+        <span>© 2026 · 印刷于浏览器</span>
+        <span class="np-palette" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
 </footer>
 </body>
 </html>

@@ -8,6 +8,7 @@
         <nav aria-label="主导航">
             <a th:href="@{/}">首页</a>
             <a th:href="@{/tags}">标签</a>
+            <a th:href="@{/archive}">归档</a>
             <a th:href="@{/admin}">管理</a>
         </nav>
         <form class="mi-search" method="get" th:action="@{/search}" role="search">
@@ -19,9 +20,17 @@
 
 <main class="mi-wrap" data-layout="minimal">
     <section class="mi-hero">
-        <p class="mi-eyebrow">01 — JOURNAL</p>
-        <h1>随想与记录</h1>
-        <p class="mi-sub">关于技术、生活与猫的一些笔记。少一点装饰，多一点留白。</p>
+        <div class="mi-hero-main">
+            <p class="mi-eyebrow">01 — JOURNAL</p>
+            <h1>随想与记录</h1>
+        </div>
+        <div class="mi-hero-aside">
+            <p class="mi-sub">关于技术、生活与猫的一些笔记。少一点装饰，多一点留白。</p>
+            <p class="mi-hero-stats">
+                <span><b th:text="${totalPublished}">0</b> 篇文章</span>
+                <span><b th:text="${totalDirectories}">0</b> 个目录</span>
+            </p>
+        </div>
     </section>
 
     <nav class="mi-filters" aria-label="按目录筛选">

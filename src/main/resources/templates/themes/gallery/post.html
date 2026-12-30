@@ -14,12 +14,12 @@
     </nav>
     <form class="g-search" method="get" th:action="@{/search}" role="search">
       <input type="search" name="q" placeholder="搜索作品或笔记…" aria-label="搜索文章">
-      <button type="submit" aria-label="搜索文章" title="搜索">⌕</button>
+      <button type="submit" aria-label="搜索文章" title="搜索"><span class="g-search-icon" aria-hidden="true"></span></button>
     </form>
   </div>
 </header>
 <main class="g-post-wrap" data-layout="gallery">
-  <div class="g-post-hero" th:classappend="|g${post.id % 5}|">
+  <div class="g-post-hero" th:classappend="|g${post.id % 12}|">
     <div class="g-post-hero-inner">
       <span class="g-chip" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
       <span class="g-chip" th:if="${post.dirPath == null or post.dirPath.isEmpty()}">随笔</span>

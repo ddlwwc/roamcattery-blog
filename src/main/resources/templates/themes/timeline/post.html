@@ -16,7 +16,7 @@
         </form>
     </div>
 </header>
-<main class="tl-post-wrap" data-layout="timeline">
+<main class="tl-post-wrap" data-layout="timeline" th:attr="data-month=${post.publishedMonth}">
     <aside class="tl-rail" aria-label="文章信息">
         <div class="tl-rail-date">
             <b th:text="${post.publishedDay}">28</b>

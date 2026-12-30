@@ -18,7 +18,7 @@
 </header>
 <main class="tl-wrap tl-list-page" data-layout="timeline">
     <section class="tl-hero tl-list-hero">
-        <p class="tl-eyebrow" th:text="${activeTagName != null ? 'CHRONICLE · TAG' : 'CHRONICLE · SEARCH'}">CHRONICLE · SEARCH</p>
+        <p class="tl-eyebrow"><i aria-hidden="true"></i><span th:text="${activeTagName != null ? 'CHRONICLE · TAG' : 'CHRONICLE · SEARCH'}">CHRONICLE · SEARCH</span></p>
         <h1 th:if="${activeTagName != null}" th:text="${'标签：' + activeTagName}">标签：标签</h1>
         <h1 th:if="${activeTagName == null and searchQuery != null and !searchQuery.isEmpty()}" th:text="${'搜索：' + searchQuery}">搜索：关键词</h1>
         <h1 th:if="${activeTagName == null and (searchQuery == null or searchQuery.isEmpty())}">搜索文章</h1>

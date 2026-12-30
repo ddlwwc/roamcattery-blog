@@ -22,9 +22,9 @@
 
 <main class="mn-wrap" data-layout="midnight">
     <section class="mn-hero">
-        <span class="mn-badge">✦ Personal Knowledge Base</span>
+        <p class="mn-eyebrow"><span class="mn-eyebrow-dot" aria-hidden="true"></span>Personal Knowledge Base</p>
         <h1>把思考，<span>留在此刻。</span></h1>
-        <p>一个安静的个人博客，记录 Java、系统设计与生活里那些值得留下的瞬间。</p>
+        <p class="mn-hero-sub">记录 Java、系统设计与生活里的思考。</p>
         <div class="mn-hero-actions">
             <a class="mn-btn" href="#posts">浏览文章</a>
             <a class="mn-btn ghost" th:href="@{/tags}">全部标签 →</a>
@@ -51,7 +51,7 @@
 
         <section class="mn-bento" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
             <article class="result-card mn-card" th:each="post, iter : ${page.records}"
-                     th:classappend="${(iter.index % 6 == 0 or iter.index % 6 == 3) ? ' mn-wide' : ((iter.index % 6 == 1 or iter.index % 6 == 5) ? ' mn-tall' : '')}">
+                     th:classappend="${iter.index % 5 == 0} ? ' mn-wide'">
                 <div class="mn-card-top">
                     <span class="mn-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
                     <span class="mn-pdf" th:if="${post.pdf}">PDF</span>

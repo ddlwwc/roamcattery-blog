@@ -4,8 +4,7 @@
 <body class="public-page theme-magazine" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'magazine'}">
 <header class="mg-header compact">
   <div class="mg-issuebar">
-    <span>ISSUE · 2026</span>
-    <span>THE ROAMCATTERY QUARTERLY</span>
+    <span>VOL. 01 · 2026</span>
     <span>独立写作 · 慢阅读</span>
   </div>
   <div class="mg-navrow">
@@ -38,7 +37,7 @@
     <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
 <div class="post-body mg-article-body" th:if="${!post.pdf}" th:utext="${html}">正文</div>
     <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
-    <div class="mg-end" aria-hidden="true">■</div>
+    <div class="mg-end" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="mg-article-foot">
       <a th:href="@{/}">← 返回本期目录</a>
       <a th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:href="@{/(dir=${post.dirPath})}">同栏目文章 →</a>

@@ -7,7 +7,7 @@
         <div class="tm-lights" aria-hidden="true"><i></i><i></i><i></i></div>
         <a class="tm-brand" th:href="@{/}">Roamcattery</a>
         <nav class="tm-tabs" aria-label="页面标签">
-            <a class="active" th:href="@{/}" aria-current="page">~/roamcattery/index.md</a>
+            <a class="active" th:href="@{/}" aria-current="page">index.md</a>
             <a th:href="@{/tags}">tags</a>
             <a th:href="@{/admin}">admin</a>
         </nav>
@@ -24,7 +24,7 @@
                 <li th:each="node : ${dirTree}" th:classappend="${currentDir == node.path} ? 'active'"
                     th:style="'--depth:' + ${node.depth}">
                     <a th:href="@{/(dir=${node.path})}" th:title="${node.path}">
-                        <span class="tm-folder">▸ <span th:text="${node.name}">目录</span></span>
+                        <span class="tm-folder"><span class="tm-caret" aria-hidden="true">▸</span> <span th:text="${node.name}">目录</span></span>
                         <small th:text="${node.totalCount}">0</small>
                     </a>
                 </li>

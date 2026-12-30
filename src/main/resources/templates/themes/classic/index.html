@@ -3,17 +3,13 @@
 <head th:replace="~{fragments :: head('首页')}"></head>
 <body class="public-page theme-classic" th:attr="data-theme=${activeTheme != null ? activeTheme.id : 'classic'}">
 <header class="cl-header">
-  <div class="cl-topline">
-    <span>VOL. 2026 · 技术札记</span>
-    <span>个人知识库 · 持续更新</span>
-    <span>ROAMCATTERY</span>
-  </div>
   <div class="cl-masthead">
+    <p class="cl-dateline">VOL. 2026 · 技术札记</p>
     <a class="cl-brand" th:href="@{/}">Roamcattery</a>
     <p class="cl-sub">技术、生活与猫的一些笔记</p>
   </div>
-  <div class="cl-navrow">
-    <nav aria-label="主导航">
+  <div class="cl-navbar">
+    <nav class="cl-nav" aria-label="主导航">
       <a th:href="@{/}">首页</a>
       <a th:href="@{/tags}">标签</a>
       <a th:href="@{/admin}">管理</a>
@@ -26,14 +22,14 @@
 </header>
 <main class="cl-wrap" data-layout="classic">
   <section class="cl-hero">
-    <div class="cl-hero-kicker">ESSAYS &amp; NOTES</div>
+    <p class="cl-hero-kicker">ESSAYS &amp; NOTES</p>
     <h1>随想与记录</h1>
-    <p>关于技术、生活与猫的一些笔记。保持好奇，缓慢而坚定地写作。</p>
+    <p class="cl-hero-lead">关于技术、生活与猫的一些笔记。保持好奇，缓慢而坚定地写作。</p>
     <div class="cl-hero-meta">
-      <span th:text="${totalPublished + ' 篇文章'}">0 篇文章</span>
-      <span th:text="${(totalDirectories != null ? totalDirectories : dirTree.size()) + ' 个目录'}">0 个目录</span>
-      <span th:if="${currentDir != ''}" th:text="${'当前目录：' + currentDir}">当前目录</span>
-      <span th:if="${currentDir == ''}">持续更新中</span>
+      <span class="cl-hero-stat"><b th:text="${totalPublished}">0</b> 篇文章</span>
+      <span class="cl-hero-stat"><b th:text="${totalDirectories != null ? totalDirectories : dirTree.size()}">0</b> 个目录</span>
+      <span class="cl-hero-stat cl-hero-stat--accent" th:if="${currentDir != ''}" th:text="${'当前目录：' + currentDir}">当前目录</span>
+      <span class="cl-hero-stat cl-hero-stat--live" th:if="${currentDir == ''}">持续更新中</span>
     </div>
   </section>
   <div class="cl-layout">
@@ -73,7 +69,7 @@
             <div class="cl-kicker">
               <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}">
                 <span th:text="${#strings.replace(post.dirPath, '/', ' / ')}">目录</span>
-                <span>·</span>
+                <span aria-hidden="true">·</span>
               </th:block>
               <span>文章</span>
             </div>

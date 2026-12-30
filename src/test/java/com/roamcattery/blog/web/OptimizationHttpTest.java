@@ -286,6 +286,26 @@ class OptimizationHttpTest {
     }
 
     @Test
+    void sharedPagesDoNotLeakAdminMobileBarFromAdminSidebarFragment() throws Exception {
+        insertPost("共享头部文章");
+        for (String path : List.of("/", "/tags", "/archive", "/search?q=共享", "/posts/1")) {
+            MvcResult result = mockMvc.perform(get(path)).andReturn();
+            String html = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+            assertFalse(html.contains("admin-mobilebar"), path + " should not include admin mobile bar");
+        }
+        for (String path : List.of("/tags", "/archive")) {
+            String html = mockMvc.perform(get(path))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            assertTrue(html.contains("class=\"site-header\""), path + " should include site header");
+        }
+        Cookie admin = loginAdmin();
+        String adminPage = mockMvc.perform(get("/admin").cookie(admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(adminPage.contains("admin-mobilebar"), "admin pages still need the mobile menu bar");
+        assertFalse(adminPage.contains("class=\"site-header\""), "admin pages should not include public site header");
+    }
+
+    @Test
     void draftPreviewCarriesPreviewMarkerAndStaysAdminOnly() throws Exception {
         Cookie admin = loginAdmin();
         mockMvc.perform(post("/admin/posts/save").cookie(admin)

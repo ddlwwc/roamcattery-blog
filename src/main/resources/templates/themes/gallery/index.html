@@ -14,18 +14,22 @@
     </nav>
     <form class="g-search" method="get" th:action="@{/search}" role="search">
       <input type="search" name="q" placeholder="搜索作品或笔记…" aria-label="搜索文章">
-      <button type="submit" aria-label="搜索文章" title="搜索">⌕</button>
+      <button type="submit" aria-label="搜索文章" title="搜索"><span class="g-search-icon" aria-hidden="true"></span></button>
     </form>
   </div>
 </header>
 <main class="g-wrap" data-layout="gallery">
   <section class="g-hero">
-    <p class="g-eyebrow">PORTFOLIO · NOTES · 2026</p>
-    <h1>把想法做成<br><span>看得见的作品。</span></h1>
-    <p class="g-sub">关于 Java、系统设计、算法与生活的个人作品集。10 套主题，一次完整的表达实验。</p>
-    <div class="g-hero-meta">
-      <span><strong th:text="${totalPublished}">0</strong> 篇作品</span>
-      <span><strong th:text="${totalDirectories != null ? totalDirectories : (dirTree != null ? dirTree.size() : 0)}">0</strong> 个目录</span>
+    <div class="g-hero-main">
+      <p class="g-eyebrow">PORTFOLIO · NOTES · 2026</p>
+      <h1>把想法做成<br><span>看得见的作品。</span></h1>
+    </div>
+    <div class="g-hero-side">
+      <p class="g-sub">关于 Java、系统设计、算法与生活的作品集。</p>
+      <div class="g-hero-meta">
+        <span><strong th:text="${totalPublished}">0</strong> 篇作品</span>
+        <span><strong th:text="${totalDirectories != null ? totalDirectories : (dirTree != null ? dirTree.size() : 0)}">0</strong> 个目录</span>
+      </div>
     </div>
   </section>
 
@@ -49,9 +53,9 @@
   </div>
 
   <section class="g-masonry masonry t-gallery-masonry" th:if="${!page.records.isEmpty()}" aria-label="作品列表">
-    <article class="result-card g-card" th:each="post, iter : ${page.records}"
+    <article class="result-card g-card" th:each="post, iter : ${page.records}" th:classappend="|g-pal-${iter.index % 12}|"
              th:with="dirPath=${post.dirPath != null ? post.dirPath : ''}">
-      <div class="g-cover" th:classappend="|g${iter.index % 5}|">
+      <div class="g-cover" th:classappend="|g${iter.index % 12}|">
         <span class="g-num" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
         <span class="g-cat" th:text="${dirPath.isEmpty() ? '随笔' : dirPath.substring(dirPath.lastIndexOf('/') + 1)}">随笔</span>
       </div>
