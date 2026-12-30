@@ -34,6 +34,9 @@
       </div>
       <p class="sr-article-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
       <th:block th:replace="~{fragments :: pdfBlock(${post})}"></th:block>
+      <div class="sr-mobile-toc" th:if="${toc != null and !toc.isEmpty()}">
+        <th:block th:replace="~{fragments :: toc(${toc}, 'inline')}"></th:block>
+      </div>
       <div class="post-body sr-article-body" th:utext="${html}">正文</div>
       <div class="sr-article-foot">
         <a th:href="@{/}">← 返回笔记列表</a>
@@ -52,7 +55,7 @@
         <div><b th:text="${post.publishedMonth + '/' + post.publishedDay}">12/28</b><span>发布</span></div>
       </div>
     </section>
-    <section class="sr-card" th:if="${toc != null and !toc.isEmpty()}">
+    <section class="sr-card sr-toc-card" th:if="${toc != null and !toc.isEmpty()}">
       <th:block th:replace="~{fragments :: toc(${toc}, 'side')}"></th:block>
     </section>
     <section class="sr-card">

@@ -1,7 +1,6 @@
 package com.roamcattery.blog.post;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.roamcattery.blog.render.MarkdownText;
@@ -43,6 +42,7 @@ public class PostService {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
                 .eq(Post::isDraft, false)
                 .isNull(Post::getDeletedAt);
+        selectListColumns(query);
         if (dir != null && !dir.isBlank()) {
             query.and(wrapper -> wrapper.eq(Post::getDirPath, dir)
                     .or()
@@ -57,6 +57,7 @@ public class PostService {
                 .eq(Post::isDraft, false)
                 .isNull(Post::getDeletedAt)
                 .inSql(Post::getId, "SELECT post_id FROM post_tag WHERE tag_id = " + tagId);
+        selectListColumns(query);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
     }
@@ -71,6 +72,7 @@ public class PostService {
     public IPage<Post> pageAll(long current, int size) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
         query.isNull(Post::getDeletedAt);
+        selectAdminColumns(query);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
     }
@@ -79,6 +81,7 @@ public class PostService {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<Post>()
                 .eq(Post::isDraft, false)
                 .isNull(Post::getDeletedAt);
+        selectListColumns(query);
         applySearch(query, keyword);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
@@ -87,6 +90,7 @@ public class PostService {
     public IPage<Post> searchAll(String keyword, long current, int size) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
         query.isNull(Post::getDeletedAt);
+        selectAdminColumns(query);
         applySearch(query, keyword);
         orderLatestFirst(query);
         return postMapper.selectPage(new Page<>(current, size), query);
@@ -95,6 +99,7 @@ public class PostService {
     public IPage<Post> pageAdmin(long current, int size, String dir, boolean filterDir, String keyword) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
         query.isNull(Post::getDeletedAt);
+        selectAdminColumns(query);
         if (filterDir) {
             String value = dir == null ? "" : dir;
             if (value.isBlank()) {
@@ -113,6 +118,7 @@ public class PostService {
     public IPage<Post> pageAdmin(long current, int size, String keyword, PostStatusFilter filter) {
         LambdaQueryWrapper<Post> query = new LambdaQueryWrapper<>();
         query.isNull(Post::getDeletedAt);
+        selectAdminColumns(query);
         applyStatusFilter(query, filter);
         applySearch(query, keyword);
         orderLatestFirst(query);
@@ -120,14 +126,16 @@ public class PostService {
     }
 
     public AdminStatusCounts adminStatusCounts() {
-        long all = postMapper.selectCount(new LambdaQueryWrapper<Post>().isNull(Post::getDeletedAt));
-        long published = postMapper.selectCount(new LambdaQueryWrapper<Post>()
-                .isNull(Post::getDeletedAt).eq(Post::isDraft, false));
-        long draft = postMapper.selectCount(new LambdaQueryWrapper<Post>()
-                .isNull(Post::getDeletedAt).eq(Post::isDraft, true).isNull(Post::getScheduledAt));
-        long scheduled = postMapper.selectCount(new LambdaQueryWrapper<Post>()
-                .isNull(Post::getDeletedAt).eq(Post::isDraft, true).isNotNull(Post::getScheduledAt));
-        return new AdminStatusCounts(all, published, draft, scheduled);
+        java.util.Map<String, Object> row = postMapper.selectAdminStatusCounts();
+        return new AdminStatusCounts(
+                toLong(row.get("all_count")),
+                toLong(row.get("published_count")),
+                toLong(row.get("draft_count")),
+                toLong(row.get("scheduled_count")));
+    }
+
+    private static long toLong(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
     }
 
     public long countDrafts() {
@@ -152,7 +160,13 @@ public class PostService {
 
     public Post get(long id) {
         Post post = postMapper.selectById(id);
-        return post == null || post.isDeleted() ? null : post;
+        if (post == null || post.isDeleted()) {
+            return null;
+        }
+        if (post.getWordCount() == 0 && post.getContentText() != null && !post.getContentText().isEmpty()) {
+            post.setWordCount(Post.countWords(post.getContentText()));
+        }
+        return post;
     }
 
     public Post getTrashed(long id) {
@@ -172,18 +186,18 @@ public class PostService {
     }
 
     public Map<String, Integer> publishedDirCounts() {
-        List<Post> rows = postMapper.selectList(new QueryWrapper<Post>()
-                .select("dir_path")
-                .eq("draft", false)
-                .isNull("deleted_at")
-                .ne("dir_path", ""));
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (Post row : rows) {
-            if (row.getDirPath() != null && !row.getDirPath().isBlank()) {
-                counts.merge(row.getDirPath(), 1, Integer::sum);
+        for (DirCountRow row : postMapper.selectPublishedDirCounts()) {
+            if (row.getDirPath() != null && !row.getDirPath().isBlank()
+                    && row.getPostCount() != null && row.getPostCount() > 0) {
+                counts.put(row.getDirPath(), row.getPostCount());
             }
         }
         return counts;
+    }
+
+    public String publishedSignature() {
+        return postMapper.selectPublishedSignature();
     }
 
     public long countPublished() {
@@ -245,18 +259,15 @@ public class PostService {
         if (current == null || current.getId() == null) {
             return List.of();
         }
-        List<Post> candidates = postMapper.selectList(new LambdaQueryWrapper<Post>()
-                .select(Post::getId, Post::getTitle, Post::getSummary, Post::getKind,
-                        Post::getDirPath, Post::getPublishedAt)
-                .eq(Post::isDraft, false)
-                .isNull(Post::getDeletedAt)
-                .ne(Post::getId, current.getId()));
-        if (candidates.isEmpty()) {
-            return List.of();
-        }
         Set<Long> currentTagIds = new HashSet<>();
         for (PostTagRow row : postTagMapper.selectRowsByPostIds(List.of(current.getId()))) {
             currentTagIds.add(row.getTagId());
+        }
+        String currentDir = current.getDirPath() == null ? "" : current.getDirPath();
+        List<Post> candidates = postMapper.selectRelatedCandidates(current.getId(), currentDir,
+                new ArrayList<>(currentTagIds));
+        if (candidates.isEmpty()) {
+            return List.of();
         }
         Map<Long, Integer> sharedTags = new HashMap<>();
         if (!currentTagIds.isEmpty()) {
@@ -270,7 +281,6 @@ public class PostService {
                 }
             }
         }
-        String currentDir = current.getDirPath() == null ? "" : current.getDirPath();
         Map<Long, Integer> scores = new HashMap<>();
         for (Post candidate : candidates) {
             int score = sharedTags.getOrDefault(candidate.getId(), 0);
@@ -302,9 +312,13 @@ public class PostService {
             post.setPublishedAt(LocalDateTime.now());
         }
         post.setContentText(MarkdownText.toPlainText(post.getContentMd()));
+        post.setWordCount(Post.countWords(post.getContentText()));
         if (post.getId() == null) {
             postMapper.insert(post);
         } else {
+            // 让数据库 ON UPDATE 刷新 updated_at，避免旧时间写回导致 feed/sitemap 版本不更新
+            post.setUpdatedAt(null);
+            post.setCreatedAt(null);
             postMapper.updateById(post);
         }
         return post;
@@ -319,20 +333,36 @@ public class PostService {
     }
 
     public BatchResult batchPublish(List<Long> ids, LocalDateTime now) {
-        return mutateBatch(ids, post -> {
-            post.setDraft(false);
-            post.setScheduledAt(null);
-            if (post.getPublishedAt() == null || post.getPublishedAt().isAfter(now)) {
-                post.setPublishedAt(now.withSecond(0).withNano(0));
+        LocalDateTime value = now.withSecond(0).withNano(0);
+        int affected = 0;
+        int ignored = 0;
+        for (Long id : new java.util.LinkedHashSet<>(ids == null ? List.<Long>of() : ids)) {
+            if (id == null) {
+                continue;
             }
-        });
+            if (postMapper.batchPublish(id, value) > 0) {
+                affected++;
+            } else {
+                ignored++;
+            }
+        }
+        return new BatchResult(affected, ignored);
     }
 
     public BatchResult batchDraft(List<Long> ids) {
-        return mutateBatch(ids, post -> {
-            post.setDraft(true);
-            post.setScheduledAt(null);
-        });
+        int affected = 0;
+        int ignored = 0;
+        for (Long id : new java.util.LinkedHashSet<>(ids == null ? List.<Long>of() : ids)) {
+            if (id == null) {
+                continue;
+            }
+            if (postMapper.batchDraft(id) > 0) {
+                affected++;
+            } else {
+                ignored++;
+            }
+        }
+        return new BatchResult(affected, ignored);
     }
 
     public BatchResult batchSoftDelete(List<Long> ids, LocalDateTime now) {
@@ -355,25 +385,6 @@ public class PostService {
         return new BatchResult(affected, ignored);
     }
 
-    private BatchResult mutateBatch(List<Long> ids, java.util.function.Consumer<Post> mutation) {
-        int affected = 0;
-        int ignored = 0;
-        for (Long id : new java.util.LinkedHashSet<>(ids)) {
-            if (id == null) {
-                continue;
-            }
-            Post post = get(id);
-            if (post == null) {
-                ignored++;
-                continue;
-            }
-            mutation.accept(post);
-            save(post);
-            affected++;
-        }
-        return new BatchResult(affected, ignored);
-    }
-
     public RestoreOutcome restore(long id, LocalDateTime now) {
         Post post = getTrashed(id);
         if (post == null) {
@@ -392,6 +403,7 @@ public class PostService {
                 .isNotNull(Post::getDeletedAt)
                 .orderByDesc(Post::getDeletedAt)
                 .orderByDesc(Post::getId);
+        selectAdminColumns(query);
         return postMapper.selectPage(new Page<>(current, size), query);
     }
 
@@ -403,7 +415,8 @@ public class PostService {
 
     public List<String> allMarkdownContents() {
         return postMapper.selectList(new LambdaQueryWrapper<Post>()
-                        .select(Post::getId, Post::getContentMd))
+                        .select(Post::getId, Post::getContentMd)
+                        .like(Post::getContentMd, "/media/"))
                 .stream()
                 .map(Post::getContentMd)
                 .filter(value -> value != null && !value.isEmpty())
@@ -416,6 +429,20 @@ public class PostService {
 
     private static void orderLatestFirst(LambdaQueryWrapper<Post> query) {
         query.orderByDesc(Post::getPublishedAt).orderByDesc(Post::getId);
+    }
+
+    private static void selectListColumns(LambdaQueryWrapper<Post> query) {
+        query.select(Post::getId, Post::getTitle, Post::getSummary, Post::getWordCount,
+                Post::getKind, Post::getFilePath, Post::getSourcePath, Post::getDirPath,
+                Post::isDraft, Post::getPublishedAt, Post::getScheduledAt, Post::getDeletedAt,
+                Post::getCreatedAt, Post::getUpdatedAt);
+    }
+
+    private static void selectAdminColumns(LambdaQueryWrapper<Post> query) {
+        query.select(Post::getId, Post::getTitle, Post::getSummary, Post::getWordCount,
+                Post::getKind, Post::getFilePath, Post::getSourcePath, Post::getDirPath,
+                Post::isDraft, Post::getPublishedAt, Post::getScheduledAt, Post::getDeletedAt,
+                Post::getCreatedAt, Post::getUpdatedAt);
     }
 
     private static void applyStatusFilter(LambdaQueryWrapper<Post> query, PostStatusFilter filter) {

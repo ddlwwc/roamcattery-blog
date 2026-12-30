@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 public class FeedService {
 
     private static final int FEED_LIMIT = 20;
+    private static final LocalDateTime EMPTY_FEED_TIME = LocalDateTime.of(1970, 1, 1, 0, 0);
     private static final DateTimeFormatter RFC_1123 =
             DateTimeFormatter.RFC_1123_DATE_TIME.withLocale(Locale.ENGLISH);
 
@@ -46,7 +47,7 @@ public class FeedService {
         xml.append("<language>zh-CN</language>\n");
         xml.append("<atom:link href=\"").append(escape(siteUrlService.url("/rss.xml")))
                 .append("\" rel=\"self\" type=\"application/rss+xml\"/>\n");
-        LocalDateTime buildTime = posts.isEmpty() ? LocalDateTime.now(clock) : posts.get(0).getPublishedAt();
+        LocalDateTime buildTime = posts.isEmpty() ? EMPTY_FEED_TIME : posts.get(0).getPublishedAt();
         xml.append("<lastBuildDate>").append(rfc1123(buildTime)).append("</lastBuildDate>\n");
         for (Post post : posts) {
             String url = siteUrlService.url("/posts/" + post.getId());
@@ -77,7 +78,7 @@ public class FeedService {
                 .append("\" rel=\"alternate\" type=\"text/html\"/>\n");
         xml.append("<link href=\"").append(escape(siteUrlService.url("/atom.xml")))
                 .append("\" rel=\"self\" type=\"application/atom+xml\"/>\n");
-        LocalDateTime feedUpdated = LocalDateTime.now(clock);
+        LocalDateTime feedUpdated = EMPTY_FEED_TIME;
         if (!posts.isEmpty()) {
             LocalDateTime latest = posts.get(0).getPublishedAt();
             for (Post post : posts) {

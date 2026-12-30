@@ -31,7 +31,7 @@
                 <span class="tl-dir" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
                 <span class="tl-pdf" th:if="${post.pdf}">PDF</span>
             </div>
-            <span class="tl-article-kind"><time th:text="${post.publishedDate}">2026-12-28</time> · <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span></span>
+            <span class="tl-article-kind"><time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time> · <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span></span>
         </div>
         <h1 th:text="${post.title}">文章标题</h1>
         <p class="tl-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>

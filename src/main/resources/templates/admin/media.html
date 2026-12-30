@@ -36,7 +36,7 @@
             <article class="media-card" th:each="img : ${images}"
                      th:attr="data-media-path=${img.relativePath},data-reference-count=${img.referenceCount}">
                 <div class="media-thumb">
-                    <img th:src="${img.url}" th:alt="${img.fileName}" loading="lazy">
+                    <img th:src="${img.url}" th:alt="${img.fileName}" loading="lazy" decoding="async">
                 </div>
                 <div class="media-info">
                     <div class="media-check-row">

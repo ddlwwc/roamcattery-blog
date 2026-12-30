@@ -31,7 +31,7 @@
             <p class="np-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
             <div class="np-byline center">
                 <span>By 流浪猫</span>
-                <time th:text="${post.publishedDate}">2026-12-28</time>
+                <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
                 <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
             </div>
             <div class="post-tags np-tags" th:if="${post.tags != null and !post.tags.isEmpty()}">

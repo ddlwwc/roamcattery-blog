@@ -12,6 +12,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -69,8 +70,12 @@ public class PostController {
         model.addAttribute("currentDir", currentDir);
         model.addAttribute("dirTree", visibleTree);
         model.addAttribute("totalDirectories", fullTree.size());
-        model.addAttribute("totalPublished", postService.countPublished());
+        model.addAttribute("totalPublished",
+                currentDir.isEmpty() ? result.getTotal() : postService.countPublished());
         model.addAttribute("canonicalUrl", siteUrlService.url("/"));
+        model.addAttribute("metaDescription", "Roamcattery 的个人博客，记录技术、生活与猫的一些笔记。");
+        model.addAttribute("ogType", "website");
+        model.addAttribute("ogTitle", "Roamcattery");
         return themeService.indexTemplate();
     }
 
@@ -111,6 +116,8 @@ public class PostController {
         model.addAttribute("tagCounts", tagService.publishedCounts());
         model.addAttribute("canonicalUrl", siteUrlService.url("/tags"));
         model.addAttribute("metaDescription", "按标签浏览 Roamcattery 的已发布文章。");
+        model.addAttribute("ogType", "website");
+        model.addAttribute("ogTitle", "标签 · Roamcattery");
         return "tags";
     }
 
@@ -137,6 +144,8 @@ public class PostController {
         model.addAttribute("searchQuery", null);
         model.addAttribute("canonicalUrl", siteUrlService.tagUrl(tag.getName()));
         model.addAttribute("metaDescription", "标签「" + tag.getName() + "」下的已发布文章。");
+        model.addAttribute("ogType", "website");
+        model.addAttribute("ogTitle", "标签：" + tag.getName());
         return themeService.listTemplate();
     }
 
@@ -156,6 +165,7 @@ public class PostController {
                 .build();
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
+                .cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(24)).cachePrivate())
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(resource);
     }

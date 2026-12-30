@@ -46,8 +46,17 @@ class JwtServiceTest {
         String cookie = jwt.issueCookie("abc");
         assertTrue(cookie.contains("blog_admin_token=abc"));
         assertTrue(cookie.contains("HttpOnly"));
+        assertFalse(cookie.contains("Secure"));
         assertTrue(cookie.contains("SameSite=Lax"));
         assertTrue(cookie.contains("Max-Age=2592000"));
         assertTrue(jwt.clearCookie().contains("Max-Age=0"));
+    }
+
+    @Test
+    void cookieIsSecureWhenSiteUrlUsesHttps() {
+        SettingService settings = mock(SettingService.class);
+        JwtService jwt = new JwtService(settings, "test-secret", 30, "https://new.roamcattery.com");
+        assertTrue(jwt.issueCookie("abc").contains("Secure"));
+        assertTrue(jwt.clearCookie().contains("Secure"));
     }
 }

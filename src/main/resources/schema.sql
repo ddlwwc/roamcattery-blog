@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS post (
     summary VARCHAR(500) DEFAULT NULL,
     content_md LONGTEXT NOT NULL,
     content_text LONGTEXT,
+    word_count INT NOT NULL DEFAULT 0,
     kind VARCHAR(16) NOT NULL DEFAULT 'MARKDOWN',
     file_path VARCHAR(500) DEFAULT NULL,
     source_path VARCHAR(500) DEFAULT NULL,
@@ -16,7 +17,11 @@ CREATE TABLE IF NOT EXISTS post (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_post_source (source_path),
-    KEY idx_post_list (draft, published_at DESC, id DESC)
+    KEY idx_post_list (draft, published_at DESC, id DESC),
+    KEY idx_post_public_list (deleted_at, draft, published_at DESC, id DESC),
+    KEY idx_post_admin_list (deleted_at, published_at DESC, id DESC),
+    KEY idx_post_due (draft, deleted_at, scheduled_at),
+    KEY idx_post_dir (dir_path)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS site_setting (

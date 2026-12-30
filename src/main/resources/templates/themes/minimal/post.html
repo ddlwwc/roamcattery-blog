@@ -22,7 +22,7 @@
         <p class="mi-eyebrow"><span>ESSAY</span> · <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span></p>
         <h1 th:text="${post.title}">文章标题</h1>
         <div class="mi-meta">
-            <time th:text="${post.publishedDate}">2026-01-01</time>
+            <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-01-01</time>
             <span th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
             <span th:if="${post.pdf}">PDF</span>
         </div>

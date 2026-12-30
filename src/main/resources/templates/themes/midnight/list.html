@@ -49,7 +49,7 @@
             <div class="mn-card-top">
                 <span class="mn-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
                 <span class="mn-pdf" th:if="${post.pdf}">PDF</span>
-                <time th:text="${post.publishedDate}">2026-01-01</time>
+                <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-01-01</time>
             </div>
             <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
             <p th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>

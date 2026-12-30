@@ -45,12 +45,67 @@
             setOpen(false);
             toggle.focus();
         }
+        if (event.key === 'Tab' && sidebar.classList.contains('is-open')) {
+            var focusables = Array.prototype.slice.call(
+                sidebar.querySelectorAll('a[href], button:not([disabled])')
+            ).filter(function (el) {
+                return el.getClientRects().length > 0 && el.offsetParent !== null;
+            });
+            if (!focusables.length) {
+                return;
+            }
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+    sidebar.addEventListener('click', function (event) {
+        if (window.innerWidth <= 900 && event.target.closest('a')) {
+            setOpen(false);
+        }
     });
 
     window.addEventListener('resize', function () {
         if (window.innerWidth > 900 && sidebar.classList.contains('is-open')) {
             setOpen(false);
         }
+    });
+})();
+
+(function () {
+    'use strict';
+
+    document.querySelectorAll('.select-all').forEach(function (master) {
+        var formId = master.getAttribute('data-select-all');
+        if (!formId) return;
+        var selector = 'input[type="checkbox"][form="' + formId + '"]';
+        function boxes() {
+            return Array.prototype.slice.call(document.querySelectorAll(selector))
+                .filter(function (box) { return !box.disabled; });
+        }
+        function sync() {
+            var list = boxes();
+            var checked = list.filter(function (box) { return box.checked; }).length;
+            master.checked = list.length > 0 && checked === list.length;
+            master.indeterminate = checked > 0 && checked < list.length;
+        }
+        master.addEventListener('change', function () {
+            boxes().forEach(function (box) { box.checked = master.checked; });
+            sync();
+        });
+        document.addEventListener('change', function (event) {
+            if (event.target && event.target.matches && event.target.matches(selector)) {
+                sync();
+            }
+        });
+        sync();
     });
 })();
 

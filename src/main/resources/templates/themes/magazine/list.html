@@ -56,7 +56,7 @@
         <a class="mg-tag" th:each="tag : ${post.tags}" th:href="@{/tags/{name}(name=${tag.name})}" th:text="${tag.name}">标签</a>
       </div>
       <div class="mg-card-foot">
-        <time th:text="${post.publishedDate}">2026-12-26</time>
+        <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-26</time>
         <span th:text="${post.readingMinutes} + ' 分钟'">8 分钟</span>
         <span class="mg-pdf" th:if="${post.pdf}">PDF</span>
       </div>

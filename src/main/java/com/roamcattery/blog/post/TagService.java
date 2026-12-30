@@ -93,6 +93,10 @@ public class TagService {
         return tagMapper.selectAllCounts();
     }
 
+    public String publishedSignature() {
+        return tagMapper.selectPublishedSignature();
+    }
+
     public void assignTags(long postId, List<String> names) {
         postTagMapper.deleteByPostId(postId);
         Set<Long> seen = new LinkedHashSet<>();

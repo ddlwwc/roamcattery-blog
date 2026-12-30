@@ -45,7 +45,7 @@
                 <article class="tm-editor-content">
                     <div class="tm-edit-meta">
                         <span class="tm-tagline" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${'# ' + post.dirPath}"># Java / 并发</span>
-                        <span class="tm-edit-date"><time th:text="${post.publishedDate}">2026-12-28</time> · <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span></span>
+                        <span class="tm-edit-date"><time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time> · <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span></span>
                         <span class="tm-pdf-flag" th:if="${post.pdf}">PDF</span>
                     </div>
                     <h1><span class="tm-hash" aria-hidden="true"># </span><span th:text="${post.title}">文章标题</span></h1>

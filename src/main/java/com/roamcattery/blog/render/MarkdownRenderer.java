@@ -16,11 +16,15 @@ import org.commonmark.node.AbstractVisitor;
 import org.commonmark.node.Code;
 import org.commonmark.node.HardLineBreak;
 import org.commonmark.node.Heading;
+import org.commonmark.node.Image;
 import org.commonmark.node.Node;
 import org.commonmark.node.SoftLineBreak;
 import org.commonmark.node.Text;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
+import org.jsoup.nodes.Document;
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -28,6 +32,22 @@ public class MarkdownRenderer {
 
     private static final Pattern CODE_BLOCK =
             Pattern.compile("<pre><code([^>]*)>(.*?)</code></pre>", Pattern.DOTALL);
+    private static final String SANITIZE_BASE_URI = "https://roamcattery.invalid/";
+    private static final Document.OutputSettings OUTPUT_SETTINGS =
+            new Document.OutputSettings().prettyPrint(false);
+    private static final Safelist SAFELIST = Safelist.relaxed()
+            .addTags("details", "summary", "figure", "figcaption", "del", "ins", "mark",
+                    "kbd", "samp", "var", "time", "abbr")
+            .addAttributes(":all", "class", "id", "title", "lang", "dir")
+            .addAttributes("a", "target", "rel")
+            .addAttributes("img", "loading", "decoding", "width", "height")
+            .addAttributes("details", "open")
+            .addAttributes("table", "align")
+            .addAttributes("th", "align", "colspan", "rowspan")
+            .addAttributes("td", "align", "colspan", "rowspan")
+            .addProtocols("a", "href", "#", "http", "https", "mailto", "tel")
+            .addProtocols("img", "src", "http", "https")
+            .preserveRelativeLinks(true);
 
     private final List<Extension> extensions;
     private final Parser parser;
@@ -39,14 +59,22 @@ public class MarkdownRenderer {
                 StrikethroughExtension.create(),
                 AutolinkExtension.create());
         this.parser = Parser.builder().extensions(extensions).build();
-        this.renderer = HtmlRenderer.builder().extensions(extensions).build();
+        this.renderer = HtmlRenderer.builder()
+                .extensions(extensions)
+                .attributeProviderFactory(context -> (node, tagName, attributes) -> {
+                    if (node instanceof Image) {
+                        attributes.put("loading", "lazy");
+                        attributes.put("decoding", "async");
+                    }
+                })
+                .build();
     }
 
     public String render(String markdown) {
         if (markdown == null || markdown.isBlank()) {
             return "";
         }
-        return renderer.render(parser.parse(markdown));
+        return sanitize(renderer.render(parser.parse(markdown)));
     }
 
     public ArticleRender renderArticle(String markdown) {
@@ -66,11 +94,18 @@ public class MarkdownRenderer {
                         if (id != null) {
                             attributes.put("id", id);
                         }
+                    } else if (node instanceof Image) {
+                        attributes.put("loading", "lazy");
+                        attributes.put("decoding", "async");
                     }
                 })
                 .build();
-        String html = wrapCodeBlocks(articleRenderer.render(document));
+        String html = wrapCodeBlocks(sanitize(articleRenderer.render(document)));
         return new ArticleRender(html, toc);
+    }
+
+    private static String sanitize(String html) {
+        return Jsoup.clean(html, SANITIZE_BASE_URI, SAFELIST, OUTPUT_SETTINGS);
     }
 
     private static String wrapCodeBlocks(String html) {

@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UploadService {
 
     private static final long MAX_MARKDOWN_BYTES = 2L * 1024 * 1024;
+    private static final long MAX_PDF_BYTES = 50L * 1024 * 1024;
 
     private final PostService postService;
     private final FileStorageService storage;
@@ -54,6 +55,9 @@ public class UploadService {
     }
 
     private void uploadMarkdown(MultipartFile file, String name) throws IOException {
+        if (file.getSize() > MAX_MARKDOWN_BYTES) {
+            throw new IllegalArgumentException("文件超过 2MB 限制");
+        }
         byte[] bytes = file.getBytes();
         if (bytes.length > MAX_MARKDOWN_BYTES) {
             throw new IllegalArgumentException("文件超过 2MB 限制");
@@ -73,6 +77,9 @@ public class UploadService {
     }
 
     private void uploadPdf(MultipartFile file, String name) throws IOException {
+        if (file.getSize() > MAX_PDF_BYTES) {
+            throw new IllegalArgumentException("文件超过 50MB 限制");
+        }
         byte[] bytes = file.getBytes();
         if (bytes.length == 0) {
             throw new IllegalArgumentException("文件内容为空");

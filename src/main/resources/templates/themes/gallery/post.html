@@ -25,7 +25,7 @@
       <span class="g-chip" th:if="${post.dirPath == null or post.dirPath.isEmpty()}">随笔</span>
       <h1 th:text="${post.title}">文章标题</h1>
       <div class="g-post-meta">
-        <time th:text="${post.publishedDate}">2026.12.28</time>
+        <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026.12.28</time>
         <span aria-hidden="true">·</span>
         <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
         <span class="g-pdf" th:if="${post.pdf}">PDF</span>

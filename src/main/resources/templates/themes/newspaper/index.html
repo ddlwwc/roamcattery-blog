@@ -48,7 +48,7 @@
             <p class="np-hero-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>
             <div class="np-byline">
                 <span>By 流浪猫</span>
-                <time th:text="${post.publishedDate}">2026-12-28</time>
+                <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
                 <span th:text="${post.readingMinutes} + ' 分钟阅读'">8 分钟阅读</span>
                 <span class="np-pdf" th:if="${post.pdf}">PDF</span>
             </div>
@@ -59,7 +59,7 @@
         <article class="result-card np-card" th:each="post, postStat : ${page.records}" th:if="${!postStat.first}">
             <p class="np-kicker">
                 <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">后端</span><span aria-hidden="true"> · </span></th:block>
-                <time th:text="${post.publishedDate}">2026-12-28</time>
+                <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
             </p>
             <h3><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h3>
             <p class="np-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>

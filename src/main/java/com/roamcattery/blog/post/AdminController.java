@@ -2,6 +2,7 @@ package com.roamcattery.blog.post;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.roamcattery.blog.config.JwtService;
+import com.roamcattery.blog.config.LoginThrottleService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -44,6 +45,7 @@ public class AdminController {
     private final PostViewService postViewService;
     private final ThemeService themeService;
     private final GiteeAutoSyncScheduler autoSyncScheduler;
+    private final LoginThrottleService loginThrottleService;
     private final Clock clock;
     private final String adminPassword;
     private final int pageSize;
@@ -58,6 +60,7 @@ public class AdminController {
                            PostViewService postViewService,
                            ThemeService themeService,
                            GiteeAutoSyncScheduler autoSyncScheduler,
+                           LoginThrottleService loginThrottleService,
                            Clock clock,
                            @Value("${blog.admin.password:}") String adminPassword,
                            @Value("${blog.page-size:12}") int pageSize) {
@@ -71,6 +74,7 @@ public class AdminController {
         this.postViewService = postViewService;
         this.themeService = themeService;
         this.autoSyncScheduler = autoSyncScheduler;
+        this.loginThrottleService = loginThrottleService;
         this.clock = clock;
         this.adminPassword = adminPassword;
         this.pageSize = pageSize;
@@ -85,13 +89,20 @@ public class AdminController {
     }
 
     @PostMapping("/login")
-    public String login(@RequestParam String password, HttpServletResponse response, Model model) {
+    public String login(@RequestParam String password, HttpServletRequest request,
+                        HttpServletResponse response, Model model) {
         if (adminPassword.isBlank()) {
             model.addAttribute("error", "后台未启用：请先配置 BLOG_ADMIN_PASSWORD");
             return "admin/login";
         }
+        String client = clientKey(request);
+        if (!loginThrottleService.tryAcquire(client)) {
+            model.addAttribute("error", "尝试次数过多，请稍后再试");
+            return "admin/login";
+        }
         if (MessageDigest.isEqual(adminPassword.getBytes(StandardCharsets.UTF_8),
                 password.getBytes(StandardCharsets.UTF_8))) {
+            loginThrottleService.clear(client);
             response.addHeader(HttpHeaders.SET_COOKIE, jwtService.issueCookie(jwtService.createToken()));
             return "redirect:/admin/dashboard";
         }
@@ -214,6 +225,12 @@ public class AdminController {
         }
         if (post.getTitle() == null || post.getTitle().isBlank()) {
             return formError(post, tagNames, mode.name(), "标题不能为空", model);
+        }
+        if (post.getTitle().trim().length() > 255) {
+            return formError(post, tagNames, mode.name(), "标题不能超过 255 个字符", model);
+        }
+        if (post.getSummary() != null && post.getSummary().trim().length() > 500) {
+            return formError(post, tagNames, mode.name(), "摘要不能超过 500 个字符", model);
         }
         if (!pdf && (post.getContentMd() == null || post.getContentMd().isBlank())) {
             return formError(post, tagNames, mode.name(), "正文不能为空", model);
@@ -548,5 +565,64 @@ public class AdminController {
                 || ("https".equals(scheme) && port == 443);
         return scheme + "://" + request.getServerName() + (defaultPort ? "" : ":" + port)
                 + request.getContextPath() + "/admin/gitee/callback";
+    }
+
+    private static String clientKey(HttpServletRequest request) {
+        String remote = normalizeIp(request.getRemoteAddr());
+        if (isTrustedProxy(remote)) {
+            String realIp = request.getHeader("X-Real-IP");
+            if (isValidIp(realIp)) {
+                return normalizeIp(realIp);
+            }
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                String first = forwarded.split(",", 2)[0];
+                if (isValidIp(first)) {
+                    return normalizeIp(first);
+                }
+            }
+        }
+        return remote == null || remote.isBlank() ? "unknown" : remote;
+    }
+
+    private static boolean isTrustedProxy(String address) {
+        if (address == null || address.isBlank()) {
+            return false;
+        }
+        if ("127.0.0.1".equals(address) || "::1".equals(address)
+                || "0:0:0:0:0:0:0:1".equals(address)
+                || address.startsWith("10.")
+                || address.startsWith("192.168.")
+                || address.startsWith("fc") || address.startsWith("fd")
+                || address.startsWith("fe80:")) {
+            return true;
+        }
+        if (address.startsWith("172.")) {
+            String[] parts = address.split("\\.");
+            if (parts.length == 4) {
+                try {
+                    int second = Integer.parseInt(parts[1]);
+                    return second >= 16 && second <= 31;
+                } catch (NumberFormatException ignored) {
+                    return false;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isValidIp(String value) {
+        return value != null && value.trim().matches("[0-9a-fA-F:.]{2,45}");
+    }
+
+    private static String normalizeIp(String value) {
+        if (value == null) {
+            return "";
+        }
+        String trimmed = value.trim();
+        if (trimmed.regionMatches(true, 0, "::ffff:", 0, 7)) {
+            return trimmed.substring(7);
+        }
+        return trimmed;
     }
 }

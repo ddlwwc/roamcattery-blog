@@ -163,8 +163,17 @@ Gitee 同步支持两种登录方式（任选其一）：
 | `GITEE_SYNC_THREADS` | `6` | Gitee 同步的并发线程数（1-16） |
 | `GITEE_API_BASE` | `https://gitee.com/api/v5` | Gitee API 基础地址（测试时指向本地 stub） |
 | `BLOG_AUTO_SYNC_CHECK_MS` | `60000` | 自动同步调度器检查是否到期的间隔（毫秒） |
+| `THYMELEAF_CACHE` | `true` | 是否缓存 Thymeleaf 模板；本地开发改模板时可设为 `false` |
 
 数据库连接串在 `src/main/resources/application.yml` 的 `spring.datasource.url` 中，默认库名 `roamcattery_blog`。
+
+## 性能与安全
+
+- **响应压缩**：Tomcat gzip 压缩（`server.compression`）覆盖 HTML/CSS/JS/JSON/XML/RSS/Atom，首页约 14KB→3.7KB、3MB RSS→约 0.9MB、1.3MB 长文页→约 0.44MB；RSS/Atom/sitemap 使用弱 ETag，支持 `If-None-Match` 条件请求直接返回 304。
+- **缓存策略**：RSS/Atom/sitemap `Cache-Control: public, max-age=300`；静态 CSS/JS `max-age=3600, public`；图片 `/media/...` 一年 immutable；PDF `/files/{id}` 24 小时私有缓存；后台 `/admin/**` 响应 `Cache-Control: no-store` 与 `X-Robots-Tag: noindex, nofollow`。
+- **查询与数据库**：首页/搜索/标签/后台/回收站列表查询不加载大字段 `content_md`（保留阅读时长所需的 `content_text`）；公开首页目录计数改为数据库 `GROUP BY`；相关文章只查询同目录/共享标签候选；批量发布/转草稿使用单条 SQL 更新而非重写整篇内容；升级库启动时由 `DatabaseIndexMigrator` 幂等补齐 `idx_post_public_list`、`idx_post_admin_list`、`idx_post_due`、`idx_post_dir` 索引（定时发布轮询与列表/目录筛选均走索引）。
+- **安全加固**：统一安全响应头（`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy`、`Permissions-Policy` 与基础 CSP）；后台口令连续失败 8 次/15 分钟临时限流，成功登录清零；`BLOG_SITE_URL` 为 `https://` 时登录 Cookie 自动加 `Secure`；文章标题 ≤255 字/摘要 ≤500 字/上传 Markdown ≤2MB/PDF ≤50MB 校验；图片扩展名与文件魔数双校验并拒绝 SVG；媒体路径严格正则匹配防止路径穿越。
+- **可访问性与体验**：Markdown 图片输出 `loading="lazy"` 与 `decoding="async"`；文章标题锚点带滚动偏移；后台、相关文章、上下篇、标签与分页控件移动端触控高度 ≥44px；草稿预览页顶部显示管理员预览横幅并保持 `noindex,nofollow`；新增站点 favicon 并避免额外 404 请求。
 
 ## Docker 镜像与 CI/CD 部署
 
@@ -222,7 +231,8 @@ src/main/resources/
 ## 说明
 
 - 后台使用 JWT 登录：登录后签发 JWT 存入 `blog_admin_token` Cookie（`HttpOnly` + `SameSite=Lax`，默认 365 天）；JWT 签名密钥持久化在数据库，所以重启服务不需要重新登录；点击后台「退出」会清除 Cookie，需要重新登录。OAuth 授权流程中的 state 仍临时使用 HttpSession（重启服务不影响已登录状态）。
-- `schema.sql` 每次启动执行（`CREATE TABLE IF NOT EXISTS`，幂等）；启动迁移会为升级库幂等补充 `post.scheduled_at` 列，并把现有 `post.dir_path` 回填到 `directory` 表。
+- `schema.sql` 每次启动执行（`CREATE TABLE IF NOT EXISTS`，幂等）；启动迁移会为升级库幂等补充 `post.scheduled_at`、`post.deleted_at`、`post.word_count` 列与列表/定时发布/目录索引，并把现有 `post.dir_path` 回填到 `directory` 表、从 `content_text` 回填字数。
+- Markdown 渲染结果统一经过 jsoup 白名单清洗：保留标题、段落、代码块、表格、引用、图片、链接、`details/summary` 等安全标签与常见属性，移除 `<script>`、`<iframe>`、事件处理器、`javascript:` 链接与内联 `style`；站内相对链接与 `#锚点` 保持原样，RSS/Atom 中再转为绝对地址。
 - 站点规范地址由 `BLOG_SITE_URL` 控制（本地默认 `http://localhost:8080`，生产应设为 `https://new.roamcattery.com`），RSS/Atom、sitemap、canonical、Open Graph、JSON-LD 与订阅正文中的相对链接均基于它生成。
 - 草稿不会出现在首页，也不能通过 `/posts/{id}` 或 `/files/{id}` 公开访问。
 - 文章删除会移入回收站并记录 `deleted_at`；启动迁移会为升级库幂等补充 `post.deleted_at` 列。回收站文章对公开页面与 Gitee 同步均隐藏，恢复后按原状态重新生效；原定时文章若在回收站期间已过期，恢复时转为草稿。

@@ -21,6 +21,8 @@
 
     <div class="empty" th:if="${tagCounts == null or tagCounts.isEmpty()}">还没有任何标签，可以在文章编辑页或文章列表批量打标签。</div>
 
+    <div class="table-scroll">
+
     <table class="admin-table" th:if="${tagCounts != null and !tagCounts.isEmpty()}">
         <thead>
         <tr>
@@ -49,6 +51,8 @@
         </tr>
         </tbody>
     </table>
+
+    </div>
 </main>
 <footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
 </div>

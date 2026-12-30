@@ -38,12 +38,13 @@
     </div>
 
     <section id="posts" class="mi-list" th:if="${!page.records.isEmpty()}" aria-label="文章列表">
+        <h2 class="sr-only">文章列表</h2>
         <article class="result-card mi-row" th:each="post, iter : ${page.records}">
             <span class="mi-num" th:text="${#numbers.formatInteger(iter.index + 1, 2)}">01</span>
             <div class="mi-body">
                 <div class="mi-top">
                     <span class="mi-cat" th:if="${post.dirPath != null and !post.dirPath.isEmpty()}" th:text="${post.dirPath}">目录</span>
-                    <time th:text="${post.publishedDate}">2026-01-01</time>
+                    <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-01-01</time>
                     <span class="mi-pdf" th:if="${post.pdf}">PDF</span>
                     <span class="mi-read" th:text="${post.readingMinutes} + ' MIN READ'">8 MIN READ</span>
                 </div>

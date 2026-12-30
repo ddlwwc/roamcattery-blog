@@ -1,7 +1,11 @@
 package com.roamcattery.blog.post;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +17,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class MediaLibraryController {
 
     private static final int PAGE_SIZE = 24;
+    private static final Pattern MEDIA_URL = Pattern.compile(
+            "/media/(\\d{4}/\\d{2}/[a-f0-9-]{36}\\.(?:jpg|jpeg|png|webp|gif))");
 
     private final FileStorageService storage;
     private final PostService postService;
@@ -26,8 +32,9 @@ public class MediaLibraryController {
     public String media(@RequestParam(defaultValue = "1") long page, Model model) {
         List<MediaImage> images = storage.listImages();
         List<String> contents = postService.allMarkdownContents();
+        Map<String, Integer> referenceCounts = referenceCounts(contents);
         for (MediaImage image : images) {
-            image.setReferenceCount(referenceCount(contents, image.getUrl()));
+            image.setReferenceCount(referenceCounts.getOrDefault(image.getRelativePath(), 0));
         }
         int total = images.size();
         int totalPages = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
@@ -49,6 +56,7 @@ public class MediaLibraryController {
             return "redirect:/admin/media";
         }
         List<String> contents = postService.allMarkdownContents();
+        Map<String, Integer> referenceCounts = referenceCounts(contents);
         int deleted = 0;
         int referenced = 0;
         int invalid = 0;
@@ -58,7 +66,7 @@ public class MediaLibraryController {
                 invalid++;
                 continue;
             }
-            int refs = referenceCount(contents, "/media/" + path);
+            int refs = referenceCounts.getOrDefault(path, 0);
             if (refs > 0) {
                 referenced++;
                 details.add(path + "：被 " + refs + " 篇文章引用，已跳过");
@@ -80,13 +88,21 @@ public class MediaLibraryController {
         return "redirect:/admin/media";
     }
 
-    private static int referenceCount(List<String> contents, String url) {
-        int count = 0;
+    private static Map<String, Integer> referenceCounts(List<String> contents) {
+        Map<String, Integer> counts = new HashMap<>();
         for (String content : contents) {
-            if (content.contains(url)) {
-                count++;
+            if (content == null || content.isEmpty() || !content.contains("/media/")) {
+                continue;
+            }
+            Matcher matcher = MEDIA_URL.matcher(content);
+            Map<String, Boolean> seenInPost = new HashMap<>();
+            while (matcher.find()) {
+                String path = matcher.group(1);
+                if (seenInPost.putIfAbsent(path, Boolean.TRUE) == null) {
+                    counts.merge(path, 1, Integer::sum);
+                }
             }
         }
-        return count;
+        return counts;
     }
 }

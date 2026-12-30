@@ -20,6 +20,8 @@
         <span>还没有同步历史，完成一次同步后会出现在这里。</span>
     </div>
 
+    <div class="table-scroll">
+
     <table class="admin-table sync-history-table" th:if="${tasks != null and !tasks.isEmpty()}">
         <thead>
         <tr>
@@ -65,6 +67,8 @@
         </tr>
         </tbody>
     </table>
+
+    </div>
 </main>
 <footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
 </div>

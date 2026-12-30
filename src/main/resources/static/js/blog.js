@@ -1,6 +1,20 @@
 (function () {
     'use strict';
 
+    if (document.querySelector('meta[name="preview-mode"]')) {
+        var banner = document.createElement('div');
+        banner.className = 'preview-banner';
+        banner.setAttribute('role', 'status');
+        banner.textContent = '草稿预览：仅管理员可见，不会改变文章发布状态';
+        document.body.insertBefore(banner, document.body.firstChild);
+    }
+
+    var copyLive = document.createElement('span');
+    copyLive.className = 'sr-only';
+    copyLive.setAttribute('aria-live', 'polite');
+    document.body.appendChild(copyLive);
+    var copyTimers = new WeakMap();
+
     function fallbackCopy(text) {
         return new Promise(function (resolve, reject) {
             var area = document.createElement('textarea');
@@ -43,16 +57,65 @@
         var block = button.closest('.code-block');
         var code = block ? block.querySelector('code') : null;
         var text = code ? code.textContent : '';
+        var previousTimer = copyTimers.get(button);
+        if (previousTimer) {
+            window.clearTimeout(previousTimer);
+        }
+        function resetLabel() {
+            button.textContent = '复制';
+            button.setAttribute('aria-label', '复制代码');
+        }
         copyText(text).then(function () {
             button.textContent = '已复制';
-            window.setTimeout(function () {
-                button.textContent = '复制';
-            }, 1500);
+            button.setAttribute('aria-label', '已复制代码');
+            copyLive.textContent = '代码已复制';
+            copyTimers.set(button, window.setTimeout(resetLabel, 1500));
         }).catch(function () {
             button.textContent = '复制失败';
-            window.setTimeout(function () {
-                button.textContent = '复制';
-            }, 1500);
+            button.setAttribute('aria-label', '复制失败');
+            copyLive.textContent = '复制失败，请手动复制';
+            copyTimers.set(button, window.setTimeout(resetLabel, 1500));
         });
     });
+
+    var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.post-toc-nav a'));
+    if (tocLinks.length) {
+        var linkById = {};
+        tocLinks.forEach(function (link) {
+            var href = link.getAttribute('href') || '';
+            if (href.charAt(0) !== '#') return;
+            var id;
+            try {
+                id = decodeURIComponent(href.slice(1));
+            } catch (e) {
+                id = href.slice(1);
+            }
+            if (!linkById[id]) linkById[id] = [];
+            linkById[id].push(link);
+        });
+        var headings = Object.keys(linkById)
+            .map(function (id) { return document.getElementById(id); })
+            .filter(Boolean);
+        if (headings.length && 'IntersectionObserver' in window) {
+            var setActive = function (id) {
+                tocLinks.forEach(function (link) {
+                    link.classList.remove('is-active');
+                    link.removeAttribute('aria-current');
+                });
+                (linkById[id] || []).forEach(function (link) {
+                    link.classList.add('is-active');
+                    link.setAttribute('aria-current', 'location');
+                });
+            };
+            var observer = new IntersectionObserver(function (entries) {
+                var visible = entries
+                    .filter(function (entry) { return entry.isIntersecting; })
+                    .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+                if (visible.length) {
+                    setActive(visible[0].target.id);
+                }
+            }, { rootMargin: '-84px 0px -65% 0px', threshold: 0 });
+            headings.forEach(function (heading) { observer.observe(heading); });
+        }
+    }
 })();

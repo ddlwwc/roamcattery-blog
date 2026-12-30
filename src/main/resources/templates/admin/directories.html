@@ -64,7 +64,7 @@
         <section class="dir-admin-content">
             <form method="get" th:action="@{/admin/directories}" class="admin-search">
                 <input th:if="${filterDir}" type="hidden" name="dir" th:value="${selectedDir}">
-                <input type="search" name="q" th:value="${q}" placeholder="搜索标题、摘要、正文或标签">
+                <input type="search" name="q" th:value="${q}" placeholder="搜索标题、摘要、正文或标签" aria-label="搜索文章">
                 <button type="submit" class="button">搜索</button>
                 <a th:if="${(q != null and !q.isEmpty()) or filterDir}" th:href="@{/admin/directories}">清除筛选</a>
                 <span class="hint" th:if="${filterDir}"
@@ -91,10 +91,13 @@
 
             <div class="empty" th:if="${page.records.isEmpty()}">该筛选条件下没有文章。</div>
 
+            <div class="table-scroll">
+
             <table class="admin-table" th:if="${!page.records.isEmpty()}">
                 <thead>
                 <tr>
-                    <th>选</th>
+                    <th><input type="checkbox" class="select-all" data-select-all="dirBatchForm"
+                               aria-label="全选当前页文章"></th>
                     <th>标题</th>
                     <th>目录</th>
                     <th>标签</th>
@@ -107,7 +110,7 @@
                 <tr th:each="post : ${page.records}" class="dir-article-row" draggable="true"
                     th:attr="data-post-id=${post.id}">
                     <td><input type="checkbox" name="postIds" th:value="${post.id}" form="dirBatchForm"
-                               class="dir-select" aria-label="选择文章"></td>
+                               class="dir-select" th:attr="aria-label=${'选择《' + post.title + '》'}"></td>
                     <td>
                         <a th:href="@{/admin/posts/{id}/edit(id=${post.id})}" th:text="${post.title}">标题</a>
                         <span class="badge pdf" th:if="${post.pdf}">PDF</span>
@@ -135,6 +138,8 @@
                 </tbody>
             </table>
 
+            </div>
+
             <nav class="pagination" th:if="${page.pages > 1}">
                 <th:block th:if="${filterDir}">
                     <a th:if="${page.current > 1}" th:href="@{/admin/directories(page=${page.current - 1}, dir=${selectedDir}, q=${q})}">← 上一页</a>
@@ -153,7 +158,6 @@
 <footer class="admin-footer">Roamcattery 管理后台 · 记录技术与生活</footer>
 </div>
 </div>
-<footer th:replace="~{fragments :: footer}"></footer>
 <script>
     (function () {
         const form = document.getElementById('dirBatchForm');

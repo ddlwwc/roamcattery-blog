@@ -24,6 +24,8 @@ public class Post {
     private String summary;
     private String contentMd;
     private String contentText;
+    @TableField("word_count")
+    private Integer wordCount;
     private String kind;
     private String filePath;
     private String sourcePath;
@@ -81,6 +83,14 @@ public class Post {
 
     public void setContentText(String contentText) {
         this.contentText = contentText;
+    }
+
+    public int getWordCount() {
+        return wordCount == null ? 0 : wordCount;
+    }
+
+    public void setWordCount(Integer wordCount) {
+        this.wordCount = wordCount;
     }
 
     public String getKind() {
@@ -248,14 +258,14 @@ public class Post {
         return Math.max(1, (int) Math.ceil(getWordCount() / 300.0));
     }
 
-    public int getWordCount() {
-        if (contentText == null || contentText.isEmpty()) {
+    public static int countWords(String text) {
+        if (text == null || text.isEmpty()) {
             return 0;
         }
         int count = 0;
         boolean inWord = false;
-        for (int i = 0; i < contentText.length(); ) {
-            int codePoint = contentText.codePointAt(i);
+        for (int i = 0; i < text.length(); ) {
+            int codePoint = text.codePointAt(i);
             i += Character.charCount(codePoint);
             if (Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HAN) {
                 count++;

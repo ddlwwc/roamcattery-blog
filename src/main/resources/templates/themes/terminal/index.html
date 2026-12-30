@@ -82,7 +82,7 @@
                 <article class="tm-row result-card" th:each="post : ${page.records}" role="listitem">
                     <span class="tm-perm" aria-hidden="true">-rw-r--r--</span>
                     <span class="tm-size" aria-hidden="true">1K</span>
-                    <time class="tm-date" th:text="${post.publishedDate}">2026-12-28</time>
+                    <time class="tm-date" th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
                     <div class="tm-file">
                         <i class="tm-ext md" th:classappend="${post.pdf} ? 'pdf' : 'md'" th:text="${post.pdf} ? 'pdf' : 'md'">md</i><a class="tm-title" th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a><span class="tm-pdf-flag" th:if="${post.pdf}">PDF</span>
                     </div>

@@ -18,6 +18,7 @@ import java.util.Date;
 import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 
@@ -30,14 +31,22 @@ public class JwtService {
     private final SettingService settings;
     private final String configuredSecret;
     private final long expireDays;
+    private final boolean secureCookie;
     private volatile SecretKey signingKey;
 
+    @Autowired
     public JwtService(SettingService settings,
                       @Value("${blog.jwt.secret:}") String configuredSecret,
-                      @Value("${blog.jwt.expire-days:365}") long expireDays) {
+                      @Value("${blog.jwt.expire-days:365}") long expireDays,
+                      @Value("${blog.site-url:http://localhost:8080}") String siteUrl) {
         this.settings = settings;
         this.configuredSecret = configuredSecret == null ? "" : configuredSecret.trim();
         this.expireDays = Math.max(1, expireDays);
+        this.secureCookie = siteUrl != null && siteUrl.trim().toLowerCase(java.util.Locale.ROOT).startsWith("https://");
+    }
+
+    public JwtService(SettingService settings, String configuredSecret, long expireDays) {
+        this(settings, configuredSecret, expireDays, "http://localhost:8080");
     }
 
     public String createToken() {
@@ -87,6 +96,7 @@ public class JwtService {
     public String issueCookie(String token) {
         return ResponseCookie.from(COOKIE_NAME, token)
                 .httpOnly(true)
+                .secure(secureCookie)
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(Duration.ofDays(expireDays))
@@ -97,6 +107,7 @@ public class JwtService {
     public String clearCookie() {
         return ResponseCookie.from(COOKIE_NAME, "")
                 .httpOnly(true)
+                .secure(secureCookie)
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(Duration.ZERO)

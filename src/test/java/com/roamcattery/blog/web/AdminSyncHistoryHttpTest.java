@@ -568,6 +568,7 @@ class AdminSyncHistoryHttpTest {
         Thread.sleep(200);
         assertTrue(giteeSyncServiceHistoryIsEmpty(admin), "unauthorized auto sync must be skipped");
 
+        clock.set(TEST_NOW);
         configureAndLoginGitee(admin);
         clock.set(TEST_NOW);
         mockMvc.perform(post("/admin/sync/auto").cookie(admin).param("interval", "HOURLY"))

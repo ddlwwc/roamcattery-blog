@@ -53,7 +53,7 @@
         <article class="result-card np-card discovery-card" th:each="post, postStat : ${page.records}" th:classappend="${postStat.first} ? 'np-lead'">
             <p class="np-kicker">
                 <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">后端</span><span aria-hidden="true"> · </span></th:block>
-                <time th:text="${post.publishedDate}">2026-12-28</time>
+                <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-12-28</time>
             </p>
             <h2><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}">文章标题</a></h2>
             <p class="np-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>

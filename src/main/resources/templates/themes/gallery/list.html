@@ -51,7 +51,7 @@
       </div>
       <div class="g-body">
         <div class="g-meta">
-          <time th:text="${post.publishedDate}">2026.12.28</time>
+          <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026.12.28</time>
           <span aria-hidden="true">·</span>
           <span th:text="${post.readingMinutes} + ' 分钟'">8 分钟</span>
           <span class="g-dir" th:if="${!dirPath.isEmpty()}" th:text="${dirPath}">目录</span>

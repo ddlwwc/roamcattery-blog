@@ -27,7 +27,7 @@
                 <th:block th:if="${post.dirPath != null and !post.dirPath.isEmpty()}"><span th:text="${post.dirPath}">目录</span> · </th:block>
                 <span class="post-reading-info" th:text="${post.readingInfo}">约 8 字 · 1 分钟</span>
             </span>
-            <time th:text="${post.publishedDate}">2026-01-01</time>
+            <time th:datetime="${post.publishedDate}" th:text="${post.publishedDate}">2026-01-01</time>
         </div>
         <h1 th:text="${post.title}">文章标题</h1>
         <p class="mn-deck" th:if="${post.summary != null and !post.summary.isBlank()}" th:text="${post.summary}">摘要</p>

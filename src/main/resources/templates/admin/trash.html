@@ -27,6 +27,8 @@
         <span>回收站是空的，删除的文章会暂存在这里。</span>
     </div>
 
+    <div class="table-scroll">
+
     <table class="admin-table" th:if="${!page.records.isEmpty()}">
         <thead>
         <tr>
@@ -67,6 +69,8 @@
         </tr>
         </tbody>
     </table>
+
+    </div>
 
     <nav class="pagination" th:if="${page.pages > 1}">
         <a th:if="${page.current > 1}" th:href="@{/admin/trash(page=${page.current - 1})}">← 上一页</a>
